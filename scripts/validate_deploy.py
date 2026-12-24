@@ -6,8 +6,15 @@ from __future__ import annotations
 import argparse
 import sys
 
+from algosdk.encoding import is_valid_address
+
 MAX_TIMELOCK_ROUNDS = 1_000_000
 MAX_EPOCH_LENGTH = 1_000_000
+MIN_TRANSFER_TTL = 3_600
+MAX_TRANSFER_TTL = 30 * 24 * 3_600
+# Not enforced on chain: about a day at 2.8 s per round, so people can react.
+MIN_PRODUCTION_TIMELOCK = 30_000
+ZERO_ADDRESS = "A" * 52 + "Y5HFKQ"
 
 
 def _genesis(value: str) -> bytes:
@@ -29,6 +36,9 @@ def main() -> int:
     parser.add_argument("--epoch-length", required=True, type=int)
     parser.add_argument("--per-tx-cap", required=True, type=int)
     parser.add_argument("--epoch-cap", required=True, type=int)
+    parser.add_argument("--transfer-ttl", required=True, type=int, help="seconds")
+    parser.add_argument("--pauser", required=True)
+    parser.add_argument("--recovery", required=True, help="the zero address disables recovery rotation")
     args = parser.parse_args()
 
     errors: list[str] = []
@@ -42,6 +52,17 @@ def main() -> int:
         errors.append("per_tx_cap must be positive")
     if args.epoch_cap < args.per_tx_cap:
         errors.append("epoch_cap must cover per_tx_cap")
+    if args.timelock_rounds < MIN_PRODUCTION_TIMELOCK:
+        errors.append(f"timelock_rounds below the production minimum of {MIN_PRODUCTION_TIMELOCK}")
+    if not MIN_TRANSFER_TTL <= args.transfer_ttl <= MAX_TRANSFER_TTL:
+        errors.append("transfer_ttl out of bounds")
+    for name in ("pauser", "recovery"):
+        if not is_valid_address(getattr(args, name)):
+            errors.append(f"{name} is not a valid address")
+    if args.pauser == ZERO_ADDRESS:
+        errors.append("pauser cannot be the zero address")
+    if args.pauser == args.recovery:
+        errors.append("pauser and recovery must differ")
     if errors:
         for item in errors:
             print(item, file=sys.stderr)

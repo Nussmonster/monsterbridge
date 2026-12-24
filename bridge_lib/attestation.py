@@ -20,6 +20,9 @@ MSG_ROTATE = 3
 MSG_CANCEL_ROTATE = 4
 MSG_GUARDIAN_PROPOSE_UNPAUSE = 5
 MSG_SET_PAUSER = 6
+MSG_REFUND = 7
+MSG_ACCEPT_GUARDIANS = 8
+MSG_SET_RECOVERY = 9
 TRANSFER_PAYLOAD_LENGTH = 10 + 1 + 8 + 8 + 32 + 32 + 8 * 6 + 32
 
 
@@ -46,7 +49,7 @@ def encode_transfer(
     asset_id: int,
     recipient: str,
     amount: int,
-    expiry_round: int,
+    deadline: int,
     guardian_epoch: int,
 ) -> bytes:
     if len(src_chain) != 32 or len(dst_chain) != 32:
@@ -64,7 +67,7 @@ def encode_transfer(
         + _u64(asset_id)
         + address_bytes(recipient)
         + _u64(amount)
-        + _u64(expiry_round)
+        + _u64(deadline)
     )
     if len(payload) != TRANSFER_PAYLOAD_LENGTH:
         raise RuntimeError("canonical payload length mismatch")
@@ -108,6 +111,22 @@ def rotate_extra(
     new_threshold: int,
 ) -> bytes:
     return _u64(rotation_nonce) + _u64(expiry_round) + new_guardian_keys + _u64(new_threshold)
+
+
+def accept_extra(*, rotation_nonce: int, guardian_keys: bytes, threshold: int) -> bytes:
+    """Bootstrap uses epoch 0 and nonce 0; a rotation uses both values incremented."""
+    return _u64(rotation_nonce) + guardian_keys + _u64(threshold)
+
+
+def refund_extra(*, nonce: int, record: bytes) -> bytes:
+    if len(record) != 80:
+        raise ValueError("transfer record must be 80 bytes")
+    return _u64(nonce) + record
+
+
+def set_account_extra(*, admin_nonce: int, address: str) -> bytes:
+    """Extra bytes for MSG_SET_PAUSER and MSG_SET_RECOVERY."""
+    return _u64(admin_nonce) + address_bytes(address)
 
 
 def cancel_rotate_extra(
