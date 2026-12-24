@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Production deployment checks that complement on-chain create() asserts."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+MAX_TIMELOCK_ROUNDS = 1_000_000
+MAX_EPOCH_LENGTH = 1_000_000
+
+
+def _genesis(value: str) -> bytes:
+    raw = bytes.fromhex(value) if all(c in "0123456789abcdefABCDEF" for c in value) and len(value) == 64 else None
+    if raw is None:
+        import base64
+
+        raw = base64.b64decode(value)
+    if len(raw) != 32:
+        raise argparse.ArgumentTypeError("genesis hash must decode to 32 bytes")
+    return raw
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate production bridge deployment parameters")
+    parser.add_argument("--local-genesis", required=True, type=_genesis)
+    parser.add_argument("--peer-genesis", required=True, type=_genesis)
+    parser.add_argument("--timelock-rounds", required=True, type=int)
+    parser.add_argument("--epoch-length", required=True, type=int)
+    parser.add_argument("--per-tx-cap", required=True, type=int)
+    parser.add_argument("--epoch-cap", required=True, type=int)
+    args = parser.parse_args()
+
+    errors: list[str] = []
+    if args.local_genesis == args.peer_genesis:
+        errors.append("local and peer genesis hashes must differ")
+    if args.timelock_rounds <= 0 or args.timelock_rounds > MAX_TIMELOCK_ROUNDS:
+        errors.append("timelock_rounds out of bounds")
+    if args.epoch_length <= 0 or args.epoch_length > MAX_EPOCH_LENGTH:
+        errors.append("epoch_length out of bounds")
+    if args.per_tx_cap <= 0:
+        errors.append("per_tx_cap must be positive")
+    if args.epoch_cap < args.per_tx_cap:
+        errors.append("epoch_cap must cover per_tx_cap")
+    if errors:
+        for item in errors:
+            print(item, file=sys.stderr)
+        return 1
+    print("deployment parameters accepted")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

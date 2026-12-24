@@ -3,7 +3,7 @@
   "sources": [
     "../smart_contracts/algorand_usdc_vault.py"
   ],
-  "mappings": ";AA0EQ",
+  "mappings": ";AA+EQ",
   "op_pc_offset": 0,
   "pc_events": {
     "1": {

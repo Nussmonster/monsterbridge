@@ -22,17 +22,20 @@ from smart_contracts.common import (
     CLAIM_BOX_MBR,
     GUARDIAN_BOX,
     MSG_CANCEL_ROTATE,
+    MSG_GUARDIAN_PROPOSE_UNPAUSE,
     MSG_ROTATE,
-    MSG_TRANSFER,
+    MSG_SET_PAUSER,
     MSG_UNPAUSE,
     PENDING_BOX,
     USDC_DECIMALS,
     admin_digest,
     apply_rate_limit,
+    assert_create_params,
     assert_local_genesis,
     assert_safe_app_call,
     assert_safe_asset_transfer,
     assert_safe_payment,
+    box_mbr,
     ceil_two_thirds,
     checked_add,
     checked_sub,
@@ -68,6 +71,8 @@ class AlgorandUsdcVault(ARC4Contract):
         self.pending_count = UInt64(0)
         self.unpause_ready_round = UInt64(0)
         self.bootstrapped = UInt64(0)
+        self.rotation_nonce = UInt64(0)
+        self.guardian_epoch = UInt64(0)
         self.guardians = Box(Bytes, key=GUARDIAN_BOX)
         self.pending_guardians = Box(Bytes, key=PENDING_BOX)
 
@@ -88,13 +93,9 @@ class AlgorandUsdcVault(ARC4Contract):
     ) -> None:
         assert_safe_app_call()
         assert usdc_asset_id > 0, "usdc asset id required"
-        assert local_genesis.length == 32, "local genesis must be 32 bytes"
-        assert peer_genesis.length == 32, "peer genesis must be 32 bytes"
-        assert_local_genesis(local_genesis)
+        assert_create_params(local_genesis, peer_genesis, epoch_length, timelock_rounds)
         assert per_tx_cap > 0, "per_tx_cap required"
         assert epoch_cap >= per_tx_cap, "epoch_cap must cover per_tx_cap"
-        assert epoch_length > 0, "epoch_length required"
-        assert timelock_rounds > 0, "timelock required"
         assert pauser != Global.zero_address, "pauser required"
 
         self.deployer = Txn.sender
@@ -120,13 +121,18 @@ class AlgorandUsdcVault(ARC4Contract):
         ensure_budget(5_000)
         assert Txn.sender == self.deployer, "only deployer"
         assert self.bootstrapped == 0, "already bootstrapped"
+        assert self.pending_ready_round == 0, "pending rotation must be empty"
         assert Global.group_size == 2, "bootstrap group size must be 2"
         assert Txn.group_index == 1, "bootstrap must be second"
         assert_safe_payment(mbr_payment)
         assert mbr_payment.sender == Txn.sender, "mbr sender"
         assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
         count = validate_guardian_set(guardian_keys, threshold)
-        required_mbr = Global.asset_opt_in_min_balance + 2_500 + 400 * (1 + guardian_keys.length)
+        required_mbr = (
+            Global.min_balance
+            + Global.asset_opt_in_min_balance
+            + box_mbr(UInt64(1), guardian_keys.length)
+        )
         assert mbr_payment.amount >= required_mbr, "insufficient bootstrap MBR"
         assert usdc.id == self.usdc_asset_id, "wrong usdc asset"
         assert usdc.decimals == USDC_DECIMALS, "usdc must have 6 decimals"
@@ -168,6 +174,7 @@ class AlgorandUsdcVault(ARC4Contract):
         assert deposit.asset_receiver == Global.current_application_address, "deposit receiver"
         assert deposit.xfer_asset.id == self.usdc_asset_id, "wrong deposit asset"
         assert deposit.asset_amount > 0, "zero amount"
+        assert deposit.asset_amount <= self.per_tx_cap, "per-transaction cap exceeded"
         assert voi_recipient != Global.zero_address, "zero recipient"
 
         amount = deposit.asset_amount
@@ -220,6 +227,7 @@ class AlgorandUsdcVault(ARC4Contract):
             recipient,
             amount,
             expiry_round,
+            self.guardian_epoch,
         )
         verify_m_of_n(
             digest,
@@ -260,18 +268,46 @@ class AlgorandUsdcVault(ARC4Contract):
     @arc4.abimethod
     def propose_unpause(self) -> None:
         self._admin_preamble()
+        assert self.bootstrapped == 1, "not bootstrapped"
         assert Txn.sender == self.pauser, "only pauser"
         assert self.paused == 1, "not paused"
+        assert self.unpause_ready_round == 0, "unpause already proposed"
+        self.unpause_ready_round = Global.round + self.timelock_rounds
+
+    @arc4.abimethod
+    def guardian_propose_unpause(self, guardian_indices: Bytes, signatures: Bytes) -> None:
+        self._admin_preamble()
+        ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
+        assert self.paused == 1, "not paused"
+        assert self.unpause_ready_round == 0, "unpause already proposed"
+        digest = admin_digest(
+            UInt64(MSG_GUARDIAN_PROPOSE_UNPAUSE),
+            self.guardian_epoch,
+            Bytes(b""),
+        )
+        verify_m_of_n(
+            digest,
+            guardian_indices,
+            signatures,
+            self.guardian_count,
+            self.unpause_threshold,
+        )
         self.unpause_ready_round = Global.round + self.timelock_rounds
 
     @arc4.abimethod
     def execute_unpause(self, guardian_indices: Bytes, signatures: Bytes) -> None:
         self._admin_preamble()
         ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
         assert self.paused == 1, "not paused"
         assert self.unpause_ready_round > 0, "unpause not proposed"
         assert Global.round >= self.unpause_ready_round, "unpause timelock active"
-        digest = admin_digest(UInt64(MSG_UNPAUSE), op.itob(self.unpause_ready_round))
+        digest = admin_digest(
+            UInt64(MSG_UNPAUSE),
+            self.guardian_epoch,
+            op.itob(self.unpause_ready_round),
+        )
         verify_m_of_n(
             digest,
             guardian_indices,
@@ -283,20 +319,60 @@ class AlgorandUsdcVault(ARC4Contract):
         self.unpause_ready_round = UInt64(0)
 
     @arc4.abimethod
-    def propose_rotation(
+    def set_pauser(
         self,
-        new_guardian_keys: Bytes,
-        new_threshold: UInt64,
+        new_pauser: Account,
         guardian_indices: Bytes,
         signatures: Bytes,
     ) -> None:
         self._admin_preamble()
         ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
+        assert new_pauser != Global.zero_address, "pauser required"
+        digest = admin_digest(
+            UInt64(MSG_SET_PAUSER),
+            self.guardian_epoch,
+            new_pauser.bytes,
+        )
+        verify_m_of_n(
+            digest,
+            guardian_indices,
+            signatures,
+            self.guardian_count,
+            self.threshold,
+        )
+        self.pauser = new_pauser
+
+    @arc4.abimethod
+    def propose_rotation(
+        self,
+        mbr_payment: gtxn.PaymentTransaction,
+        new_guardian_keys: Bytes,
+        new_threshold: UInt64,
+        expiry_round: UInt64,
+        guardian_indices: Bytes,
+        signatures: Bytes,
+    ) -> None:
+        self._admin_preamble()
+        ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
         assert self.pending_ready_round == 0, "rotation already pending"
+        assert Global.group_size == 2, "rotation propose group size must be 2"
+        assert Txn.group_index == 1, "rotation propose must be second"
+        assert_safe_payment(mbr_payment)
+        assert mbr_payment.sender == Txn.sender, "mbr sender"
+        assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
+        assert Global.round <= expiry_round, "rotation attestation expired"
         count = validate_guardian_set(new_guardian_keys, new_threshold)
+        required_mbr = box_mbr(UInt64(1), new_guardian_keys.length)
+        assert mbr_payment.amount >= required_mbr, "insufficient rotation propose MBR"
         digest = admin_digest(
             UInt64(MSG_ROTATE),
-            new_guardian_keys + op.itob(new_threshold),
+            self.guardian_epoch,
+            op.itob(self.rotation_nonce)
+            + op.itob(expiry_round)
+            + new_guardian_keys
+            + op.itob(new_threshold),
         )
         verify_m_of_n(
             digest,
@@ -313,14 +389,22 @@ class AlgorandUsdcVault(ARC4Contract):
     @arc4.abimethod
     def execute_rotation(self, mbr_payment: gtxn.PaymentTransaction) -> None:
         self._admin_preamble()
+        assert self.bootstrapped == 1, "not bootstrapped"
         assert self.pending_ready_round > 0, "no pending rotation"
         assert Global.round >= self.pending_ready_round, "rotation timelock active"
         assert Global.group_size == 2, "rotation group size must be 2"
         assert Txn.group_index == 1, "rotation must be second"
         assert_safe_payment(mbr_payment)
+        assert mbr_payment.sender == Txn.sender, "mbr sender"
         assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
         new_keys = self.pending_guardians.value
-        required_mbr = 2_500 + 400 * (1 + new_keys.length)
+        old_keys = self.guardians.value
+        new_mbr = box_mbr(UInt64(1), new_keys.length)
+        old_mbr = box_mbr(UInt64(1), old_keys.length)
+        pending_mbr = box_mbr(UInt64(1), new_keys.length)
+        required_mbr = UInt64(0)
+        if new_mbr > old_mbr + pending_mbr:
+            required_mbr = new_mbr - old_mbr - pending_mbr
         assert mbr_payment.amount >= required_mbr, "insufficient rotation MBR"
         self.guardians.value = new_keys
         self.threshold = self.pending_threshold
@@ -332,13 +416,22 @@ class AlgorandUsdcVault(ARC4Contract):
         self.pending_ready_round = UInt64(0)
         self.pending_threshold = UInt64(0)
         self.pending_count = UInt64(0)
+        self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
+        self.guardian_epoch = checked_add(self.guardian_epoch, UInt64(1))
 
     @arc4.abimethod
     def cancel_rotation(self, guardian_indices: Bytes, signatures: Bytes) -> None:
         self._admin_preamble()
         ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
         assert self.pending_ready_round > 0, "no pending rotation"
-        digest = admin_digest(UInt64(MSG_CANCEL_ROTATE), op.itob(self.pending_ready_round))
+        digest = admin_digest(
+            UInt64(MSG_CANCEL_ROTATE),
+            self.guardian_epoch,
+            op.itob(self.rotation_nonce)
+            + op.itob(self.pending_ready_round)
+            + op.sha512_256(self.pending_guardians.value),
+        )
         verify_m_of_n(
             digest,
             guardian_indices,
@@ -350,6 +443,7 @@ class AlgorandUsdcVault(ARC4Contract):
         self.pending_ready_round = UInt64(0)
         self.pending_threshold = UInt64(0)
         self.pending_count = UInt64(0)
+        self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
 
     @arc4.abimethod(readonly=True)
     def get_total_locked(self) -> UInt64:
@@ -367,6 +461,34 @@ class AlgorandUsdcVault(ARC4Contract):
     def get_peer_app_id(self) -> UInt64:
         return self.peer_app_id
 
+    @arc4.abimethod(readonly=True)
+    def get_per_tx_cap(self) -> UInt64:
+        return self.per_tx_cap
+
+    @arc4.abimethod(readonly=True)
+    def get_epoch_cap(self) -> UInt64:
+        return self.epoch_cap
+
+    @arc4.abimethod(readonly=True)
+    def get_threshold(self) -> UInt64:
+        return self.threshold
+
+    @arc4.abimethod(readonly=True)
+    def get_guardian_count(self) -> UInt64:
+        return self.guardian_count
+
+    @arc4.abimethod(readonly=True)
+    def get_bootstrapped(self) -> UInt64:
+        return self.bootstrapped
+
+    @arc4.abimethod(readonly=True)
+    def get_rotation_nonce(self) -> UInt64:
+        return self.rotation_nonce
+
+    @arc4.abimethod(readonly=True)
+    def get_guardian_epoch(self) -> UInt64:
+        return self.guardian_epoch
+
     @subroutine
     def _admin_preamble(self) -> None:
         assert_safe_app_call()
@@ -379,5 +501,7 @@ class AlgorandUsdcVault(ARC4Contract):
 
     @subroutine
     def _assert_backing(self) -> None:
+        # Unsolicited USDC donations increase the vault balance without
+        # changing total_locked. Solvency is balance >= total_locked.
         balance = Asset(self.usdc_asset_id).balance(Global.current_application_address)
         assert balance >= self.total_locked, "vault under-backed"

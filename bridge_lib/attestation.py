@@ -18,6 +18,9 @@ MSG_TRANSFER = 1
 MSG_UNPAUSE = 2
 MSG_ROTATE = 3
 MSG_CANCEL_ROTATE = 4
+MSG_GUARDIAN_PROPOSE_UNPAUSE = 5
+MSG_SET_PAUSER = 6
+TRANSFER_PAYLOAD_LENGTH = 10 + 1 + 8 + 8 + 32 + 32 + 8 * 6 + 32
 
 
 def _u64(value: int) -> bytes:
@@ -44,12 +47,15 @@ def encode_transfer(
     recipient: str,
     amount: int,
     expiry_round: int,
+    guardian_epoch: int,
 ) -> bytes:
     if len(src_chain) != 32 or len(dst_chain) != 32:
         raise ValueError("genesis hashes must be 32 bytes")
     payload = (
         PROTOCOL_TAG
         + bytes([PROTOCOL_VERSION])
+        + _u64(MSG_TRANSFER)
+        + _u64(guardian_epoch)
         + src_chain
         + dst_chain
         + _u64(src_app)
@@ -60,7 +66,7 @@ def encode_transfer(
         + _u64(amount)
         + _u64(expiry_round)
     )
-    if len(payload) != 10 + 1 + 32 + 32 + 8 * 6 + 32:
+    if len(payload) != TRANSFER_PAYLOAD_LENGTH:
         raise RuntimeError("canonical payload length mismatch")
     return payload
 
@@ -78,13 +84,39 @@ def admin_digest(
     action: int,
     genesis_hash: bytes,
     app_id: int,
+    guardian_epoch: int,
     extra: bytes,
 ) -> bytes:
     if len(genesis_hash) != 32:
         raise ValueError("genesis hash must be 32 bytes")
     return sha512_256(
-        PROTOCOL_TAG + bytes([PROTOCOL_VERSION]) + _u64(action) + genesis_hash + _u64(app_id) + extra
+        PROTOCOL_TAG
+        + bytes([PROTOCOL_VERSION])
+        + _u64(action)
+        + genesis_hash
+        + _u64(app_id)
+        + _u64(guardian_epoch)
+        + extra
     )
+
+
+def rotate_extra(
+    *,
+    rotation_nonce: int,
+    expiry_round: int,
+    new_guardian_keys: bytes,
+    new_threshold: int,
+) -> bytes:
+    return _u64(rotation_nonce) + _u64(expiry_round) + new_guardian_keys + _u64(new_threshold)
+
+
+def cancel_rotate_extra(
+    *,
+    rotation_nonce: int,
+    pending_ready_round: int,
+    pending_guardian_keys: bytes,
+) -> bytes:
+    return _u64(rotation_nonce) + _u64(pending_ready_round) + sha512_256(pending_guardian_keys)
 
 
 def sign_digest(signing_key: SigningKey, digest: bytes) -> bytes:

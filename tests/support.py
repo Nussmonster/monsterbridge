@@ -25,9 +25,6 @@ from algosdk.v2client import algod
 from nacl.signing import SigningKey
 
 from bridge_lib.attestation import (
-    MSG_CANCEL_ROTATE,
-    MSG_ROTATE,
-    MSG_UNPAUSE,
     admin_digest,
     attest,
     concat_guardian_keys,
@@ -38,12 +35,14 @@ from bridge_lib.attestation import (
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
 ALGOD_DIR = Path(os.environ.get("ALGORAND_DATA", "/tmp/bridgepriv/Node"))
+VOI_ALGOD_DIR = Path(os.environ.get("VOI_ALGORAND_DATA", "/tmp/voibridgepriv/Node"))
 GOAL = os.environ.get("GOAL_BIN", "/tmp/algorand-node/bin/goal")
 
 
-def _algod() -> algod.AlgodClient:
-    token = (ALGOD_DIR / "algod.token").read_text().strip()
-    net = (ALGOD_DIR / "algod.net").read_text().strip()
+def _algod(data_dir: Path | None = None) -> algod.AlgodClient:
+    directory = data_dir or ALGOD_DIR
+    token = (directory / "algod.token").read_text().strip()
+    net = (directory / "algod.net").read_text().strip()
     return algod.AlgodClient(token, f"http://{net}")
 
 
@@ -61,9 +60,10 @@ def wait_for_network(client: algod.AlgodClient, timeout: float = 30.0) -> None:
     raise RuntimeError(f"algod not ready: {last_error}")
 
 
-def dispenser_account() -> tuple[str, str]:
+def dispenser_account(data_dir: Path | None = None) -> tuple[str, str]:
+    directory = data_dir or ALGOD_DIR
     listing = subprocess.check_output(
-        [GOAL, "account", "list", "-d", str(ALGOD_DIR)],
+        [GOAL, "account", "list", "-d", str(directory)],
         text=True,
     )
     richest = None
@@ -79,7 +79,7 @@ def dispenser_account() -> tuple[str, str]:
     if richest is None:
         raise RuntimeError("no dispenser account found")
     exported = subprocess.check_output(
-        [GOAL, "account", "export", "-a", richest, "-d", str(ALGOD_DIR)],
+        [GOAL, "account", "export", "-a", richest, "-d", str(directory)],
         text=True,
     )
     phrase = exported.split('"')[1]
@@ -145,7 +145,13 @@ def extra_pages(approval: bytes) -> int:
     return max(0, (len(approval) + 2047) // 2048 - 1)
 
 
-def create_usdc(client: algod.AlgodClient, creator_sk: str) -> int:
+def create_usdc(
+    client: algod.AlgodClient,
+    creator_sk: str,
+    *,
+    freeze: str | None = None,
+    clawback: str | None = None,
+) -> int:
     sp = client.suggested_params()
     creator = account.address_from_private_key(creator_sk)
     txn = AssetConfigTxn(
@@ -157,8 +163,8 @@ def create_usdc(client: algod.AlgodClient, creator_sk: str) -> int:
         asset_name="USD Coin",
         manager=creator,
         reserve=creator,
-        freeze=None,
-        clawback=None,
+        freeze=freeze,
+        clawback=clawback,
         decimals=6,
         strict_empty_address_check=False,
     )
@@ -227,6 +233,14 @@ class BridgeApp:
             decoded = base64.b64decode(item["key"]).decode()
             if decoded == key:
                 return int(item["value"]["uint"])
+        raise KeyError(key)
+
+    def global_bytes(self, key: str) -> bytes:
+        info = self.client.application_info(self.app_id)
+        for item in info["params"]["global-state"]:
+            decoded = base64.b64decode(item["key"]).decode()
+            if decoded == key:
+                return base64.b64decode(item["value"]["bytes"])
         raise KeyError(key)
 
 
@@ -357,6 +371,7 @@ def sign_transfer(
     recipient: str,
     amount: int,
     expiry_round: int,
+    guardian_epoch: int,
     indices: list[int] | None = None,
 ) -> tuple[bytes, bytes, bytes]:
     digest = transfer_digest(
@@ -369,6 +384,7 @@ def sign_transfer(
         recipient=recipient,
         amount=amount,
         expiry_round=expiry_round,
+        guardian_epoch=guardian_epoch,
     )
     idx, sigs = guardians.attest_indices(digest, indices or [0, 1])
     return digest, idx, sigs
@@ -381,9 +397,16 @@ def sign_admin(
     genesis: bytes,
     app_id: int,
     extra: bytes,
+    guardian_epoch: int,
     indices: list[int] | None = None,
 ) -> tuple[bytes, bytes]:
-    digest = admin_digest(action=action, genesis_hash=genesis, app_id=app_id, extra=extra)
+    digest = admin_digest(
+        action=action,
+        genesis_hash=genesis,
+        app_id=app_id,
+        guardian_epoch=guardian_epoch,
+        extra=extra,
+    )
     return guardians.attest_indices(digest, indices or [0, 1])
 
 
