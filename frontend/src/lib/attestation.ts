@@ -14,7 +14,7 @@ export type AttestationPayload = {
   assetId: bigint
   recipient: string
   amount: bigint
-  expiryRound: bigint
+  deadline: bigint
   guardianIndices: Uint8Array
   signatures: Uint8Array
 }
@@ -32,7 +32,7 @@ export type AttestationValidationContext = {
   expectedGuardianEpoch?: bigint
   expectedSrcChain?: Uint8Array
   expectedDstChain?: Uint8Array
-  currentRound?: bigint
+  currentTimestamp?: bigint
   threshold?: bigint
   guardianCount?: bigint
   perTxCap?: bigint
@@ -48,7 +48,7 @@ const FIELD_ALIASES: Record<string, string[]> = {
   asset_id: ['asset_id', 'assetId'],
   recipient: ['recipient'],
   amount: ['amount'],
-  expiry_round: ['expiry_round', 'expiryRound'],
+  deadline: ['deadline'],
   guardian_indices: ['guardian_indices', 'guardianIndices', 'indices'],
   signatures: ['signatures'],
 }
@@ -92,7 +92,7 @@ export function encodeTransferPayload(payload: Omit<AttestationPayload, 'guardia
     u64be(payload.assetId),
     algosdk.decodeAddress(recipient.address).publicKey,
     u64be(payload.amount),
-    u64be(payload.expiryRound),
+    u64be(payload.deadline),
   )
 }
 
@@ -128,7 +128,7 @@ export function parseAttestationJson(raw: string): AttestationPayload {
     assetId: asUint64(requireField(record, 'asset_id'), 'asset_id'),
     recipient: recipient.address,
     amount: asUint64(requireField(record, 'amount'), 'amount'),
-    expiryRound: asUint64(requireField(record, 'expiry_round'), 'expiry_round'),
+    deadline: asUint64(requireField(record, 'deadline'), 'deadline'),
     guardianIndices: decodeFlexibleBytes(requireField(record, 'guardian_indices')),
     signatures: decodeFlexibleBytes(requireField(record, 'signatures')),
   }
@@ -187,8 +187,8 @@ export function validateAttestation(
   if (context.expectedDstChain && !equalBytes(payload.dstChain, context.expectedDstChain)) {
     errors.push('dst_chain does not match the live destination genesis hash')
   }
-  if (context.currentRound !== undefined && payload.expiryRound < context.currentRound) {
-    errors.push('attestation expiry_round is already in the past')
+  if (context.currentTimestamp !== undefined && payload.deadline < context.currentTimestamp) {
+    errors.push('attestation deadline is already in the past')
   }
   if (context.threshold !== undefined && BigInt(indices.length) < context.threshold) {
     errors.push('signature count is below the on-chain threshold')

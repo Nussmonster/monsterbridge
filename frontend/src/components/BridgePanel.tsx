@@ -208,6 +208,7 @@ export function BridgePanel() {
               ? formatMicroUsdc(getterOrGlobal(sourceStatus, 'get_per_tx_cap', 'per_tx_cap') ?? 0n)
               : '—'}
           </div>
+          <div>Transfer box MBR: 0.038100 {direction === 'onramp' ? 'ALGO' : 'VOI'} (38,100 micro-units)</div>
         </div>
         {optedIn === false ? (
           <button

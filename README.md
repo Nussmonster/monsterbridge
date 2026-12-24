@@ -112,4 +112,4 @@ Open the Vite URL, keep **Testnet** selected (Algorand Testnet `algonode.cloud` 
 
 **Mainnet** uses Algorand Mainnet + Voi Mainnet and shows an unaudited-contract banner. **LocalNet** uses the custom algod URLs, tokens, and app IDs in Settings or `VITE_LOCALNET_*` variables.
 
-Users must opt in to USDC on Algorand and bUSDC on Voi before receiving those assets. Claim submission expects a guardian attestation JSON object with `src_chain`, `dst_chain`, `src_app_id`, `dst_app_id`, `guardian_epoch`, `nonce`, `asset_id`, `recipient`, `amount`, `expiry_round`, `guardian_indices`, and `signatures`.
+Users must opt in to USDC on Algorand and bUSDC on Voi before receiving those assets. Each lock or burn is a 3-transaction group: a 0.0381 ALGO/VOI transfer-box MBR payment, the asset deposit, then `lock()` or `burn()`. Claim submission expects a guardian attestation JSON object with `src_chain`, `dst_chain`, `src_app_id`, `dst_app_id`, `guardian_epoch`, `nonce`, `asset_id`, `recipient`, `amount`, `deadline`, `guardian_indices`, and `signatures`.

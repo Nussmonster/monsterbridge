@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useWallet } from '@txnlab/use-wallet-react'
 import { formatMicroUsdc } from '../lib/amounts'
 import { bytesToBase64, bytesToHex } from '../lib/bytes'
-import { clientFor, currentRound, genesisHashBytes } from '../lib/algod'
+import { clientFor, genesisHashBytes, latestTimestamp } from '../lib/algod'
 import { parseAssetId, localRpcMap } from '../lib/config'
 import {
   inspectAttestation,
@@ -44,10 +44,10 @@ export function ClaimPanel() {
       setInspection(inspected)
       const client = clientFor(config.environment, destChain, localRpcMap(config))
       const sourceClient = clientFor(config.environment, kind === 'mint' ? 'algorand' : 'voi', localRpcMap(config))
-      const [dstChain, srcChain, round] = await Promise.all([
+      const [dstChain, srcChain, timestamp] = await Promise.all([
         genesisHashBytes(client),
         genesisHashBytes(sourceClient),
-        currentRound(client),
+        latestTimestamp(client),
       ])
       const validation = validateAttestation(payload, {
         expectedSrcAppId: sourceAppId ? BigInt(sourceAppId) : undefined,
@@ -56,7 +56,7 @@ export function ClaimPanel() {
         expectedGuardianEpoch: getterOrGlobal(destStatus, 'get_guardian_epoch', 'guardian_epoch') ?? undefined,
         expectedSrcChain: srcChain,
         expectedDstChain: dstChain,
-        currentRound: round,
+        currentTimestamp: timestamp,
         threshold: getterOrGlobal(destStatus, 'get_threshold', 'threshold') ?? undefined,
         guardianCount: getterOrGlobal(destStatus, 'get_guardian_count', 'guardian_count') ?? undefined,
         perTxCap: getterOrGlobal(destStatus, 'get_per_tx_cap', 'per_tx_cap') ?? undefined,
@@ -122,7 +122,7 @@ export function ClaimPanel() {
       ['asset id', inspection.assetId.toString()],
       ['recipient', inspection.recipient],
       ['amount', `${formatMicroUsdc(inspection.amount)} (${inspection.amount.toString()} µ)`],
-      ['expiry round', inspection.expiryRound.toString()],
+      ['deadline', inspection.deadline.toString()],
       ['guardian indices', inspection.guardianIndexList.join(', ') || '—'],
       ['signature count', String(inspection.signatureCount)],
       ['digest', bytesToHex(inspection.digest)],
@@ -161,7 +161,7 @@ export function ClaimPanel() {
           className="mono min-h-48 rounded-lg border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-2"
           value={raw}
           onChange={(event) => setRaw(event.target.value)}
-          placeholder='{"src_chain":"...","dst_chain":"...","src_app_id":1,"dst_app_id":2,"guardian_epoch":1,"nonce":0,"asset_id":10458941,"recipient":"...","amount":"500000","expiry_round":1,"guardian_indices":"...","signatures":"..."}'
+          placeholder='{"src_chain":"...","dst_chain":"...","src_app_id":1,"dst_app_id":2,"guardian_epoch":1,"nonce":0,"asset_id":10458941,"recipient":"...","amount":"500000","deadline":1,"guardian_indices":"...","signatures":"..."}'
         />
       </label>
       <div className="mt-3 flex flex-wrap gap-2">

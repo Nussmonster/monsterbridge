@@ -23,7 +23,7 @@ function samplePayload() {
     asset_id: 10458941,
     recipient,
     amount: '500000',
-    expiry_round: 9000,
+    deadline: 1_800_000_000,
     guardian_indices: bytesToHex(Uint8Array.of(0, 2)),
     signatures: bytesToHex(new Uint8Array(128).fill(9)),
     srcChain,
@@ -41,6 +41,7 @@ describe('attestation JSON parser and validation', () => {
     expect(parsed.dstAppId).toBe(22n)
     expect(parsed.guardianEpoch).toBe(3n)
     expect(parsed.amount).toBe(500_000n)
+    expect(parsed.deadline).toBe(1_800_000_000n)
     expect(inspected.signatureCount).toBe(2)
     expect(inspected.guardianIndexList).toEqual([0, 2])
     expect(inspected.digest.length).toBe(32)
@@ -66,7 +67,7 @@ describe('attestation JSON parser and validation', () => {
       expectedGuardianEpoch: 4n,
       expectedSrcChain: sample.dstChain,
       expectedDstChain: sample.srcChain,
-      currentRound: 9001n,
+      currentTimestamp: 1_800_000_001n,
       threshold: 3n,
       guardianCount: 2n,
       perTxCap: 100n,
@@ -75,6 +76,14 @@ describe('attestation JSON parser and validation', () => {
     expect(errors.some((item) => item.includes('src_app_id'))).toBe(true)
     expect(errors.some((item) => item.includes('guardian_epoch'))).toBe(true)
     expect(errors.some((item) => item.includes('per_tx_cap'))).toBe(true)
+    expect(errors.some((item) => item.includes('deadline'))).toBe(true)
+  })
+
+  it('rejects attestations that still use expiry_round instead of deadline', () => {
+    const sample = samplePayload()
+    const withoutDeadline = { ...sample, expiry_round: 9000 } as Record<string, unknown>
+    delete withoutDeadline.deadline
+    expect(() => parseAttestationJson(JSON.stringify(withoutDeadline))).toThrow(/deadline/)
   })
 
   it('rejects non-ascending guardian indices and signature length mismatches', () => {

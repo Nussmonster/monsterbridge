@@ -31,6 +31,16 @@ export async function currentRound(client: algosdk.Algodv2): Promise<bigint> {
   return BigInt(status.lastRound)
 }
 
+export async function latestTimestamp(client: algosdk.Algodv2): Promise<bigint> {
+  const round = await currentRound(client)
+  const response = await client.block(Number(round)).do()
+  const timestamp = response.block?.header?.timestamp
+  if (timestamp === undefined || timestamp === null) {
+    throw new Error('algod block header did not include a timestamp')
+  }
+  return BigInt(timestamp)
+}
+
 export async function assetHolding(
   client: algosdk.Algodv2,
   address: string,

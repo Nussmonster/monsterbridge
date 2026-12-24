@@ -100,6 +100,8 @@ function ContractCard({
     ['per tx cap', amount(getterOrGlobal(status, 'get_per_tx_cap', 'per_tx_cap'))],
     ['epoch cap', amount(getterOrGlobal(status, 'get_epoch_cap', 'epoch_cap'))],
     ['rotation nonce', plain(getterOrGlobal(status, 'get_rotation_nonce', 'rotation_nonce'))],
+    ['admin nonce', plain(getterOrGlobal(status, 'get_admin_nonce', 'admin_nonce'))],
+    ['transfer ttl (seconds)', plain(getterOrGlobal(status, 'get_transfer_ttl', 'transfer_ttl'))],
     [lockedLabel, amount(getterOrGlobal(status, lockedGetter, lockedGlobal))],
     ['outbound nonce', plain(getterOrGlobal(status, 'get_outbound_nonce', 'outbound_nonce'))],
     ['peer app id', plain(getterOrGlobal(status, 'get_peer_app_id', 'peer_app_id'))],

@@ -1,8 +1,8 @@
 import algosdk from 'algosdk'
-import { getAbiMethod, vaultSpec, voiSpec } from './arc56'
-import { vaultClaimBoxes, voiClaimBoxes } from './boxes'
+import { decodeGlobalState, getAbiMethod, vaultSpec, voiSpec, type Arc56Spec } from './arc56'
+import { transferBoxRef, vaultClaimBoxes, voiClaimBoxes } from './boxes'
 import { transferDigest, type AttestationPayload } from './attestation'
-import { CLAIM_APP_FEE, CLAIM_BOX_MBR } from './protocol'
+import { CLAIM_APP_FEE, CLAIM_BOX_MBR, TRANSFER_BOX_MBR } from './protocol'
 import { asSafeNumber } from './bytes'
 
 export type SignerBundle = {
@@ -16,6 +16,20 @@ function appAddress(appId: number): string {
 
 function withFee(params: algosdk.SuggestedParams, fee: number): algosdk.SuggestedParams {
   return { ...params, flatFee: true, fee }
+}
+
+export async function readOutboundNonce(
+  client: algosdk.Algodv2,
+  spec: Arc56Spec,
+  appId: number,
+): Promise<bigint> {
+  const info = await client.getApplicationByID(appId).do()
+  const globals = decodeGlobalState(spec, info.params?.globalState ?? [])
+  const nonce = globals.outbound_nonce
+  if (typeof nonce !== 'bigint') {
+    throw new Error(`${spec.name} outbound_nonce is not available`)
+  }
+  return nonce
 }
 
 export async function buildOptInTxn(
@@ -33,6 +47,51 @@ export async function buildOptInTxn(
   })
 }
 
+async function buildOutboundGroup(args: {
+  client: algosdk.Algodv2
+  signer: SignerBundle
+  appId: number
+  spec: typeof vaultSpec
+  methodName: 'lock' | 'burn'
+  assetId: bigint
+  amount: bigint
+  recipient: string
+}): Promise<algosdk.AtomicTransactionComposer> {
+  const suggestedParams = await args.client.getTransactionParams().do()
+  const method = getAbiMethod(args.spec, args.methodName)
+  const nonce = await readOutboundNonce(args.client, args.spec, args.appId)
+  const payment = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
+    sender: args.signer.sender,
+    receiver: appAddress(args.appId),
+    amount: TRANSFER_BOX_MBR,
+    suggestedParams,
+  })
+  const deposit = algosdk.makeAssetTransferTxnWithSuggestedParamsFromObject({
+    sender: args.signer.sender,
+    receiver: appAddress(args.appId),
+    amount: asSafeNumber(args.amount, 'amount'),
+    assetIndex: asSafeNumber(args.assetId, 'asset id'),
+    suggestedParams,
+  })
+  const atc = new algosdk.AtomicTransactionComposer()
+  atc.addMethodCall({
+    appID: args.appId,
+    method,
+    methodArgs: [
+      { txn: payment, signer: args.signer.signer },
+      { txn: deposit, signer: args.signer.signer },
+      args.recipient,
+    ],
+    sender: args.signer.sender,
+    signer: args.signer.signer,
+    suggestedParams: withFee(suggestedParams, 2_000),
+    boxes: [transferBoxRef(args.appId, nonce)],
+    appForeignAssets: [asSafeNumber(args.assetId, 'asset id')],
+    appAccounts: [args.recipient],
+  })
+  return atc
+}
+
 export async function buildLockGroup(args: {
   client: algosdk.Algodv2
   signer: SignerBundle
@@ -41,27 +100,16 @@ export async function buildLockGroup(args: {
   amount: bigint
   voiRecipient: string
 }): Promise<algosdk.AtomicTransactionComposer> {
-  const suggestedParams = await args.client.getTransactionParams().do()
-  const method = getAbiMethod(vaultSpec, 'lock')
-  const deposit = algosdk.makeAssetTransferTxnWithSuggestedParamsFromObject({
-    sender: args.signer.sender,
-    receiver: appAddress(args.vaultAppId),
-    amount: asSafeNumber(args.amount, 'amount'),
-    assetIndex: asSafeNumber(args.usdcAssetId, 'usdc asset id'),
-    suggestedParams,
+  return buildOutboundGroup({
+    client: args.client,
+    signer: args.signer,
+    appId: args.vaultAppId,
+    spec: vaultSpec,
+    methodName: 'lock',
+    assetId: args.usdcAssetId,
+    amount: args.amount,
+    recipient: args.voiRecipient,
   })
-  const atc = new algosdk.AtomicTransactionComposer()
-  atc.addMethodCall({
-    appID: args.vaultAppId,
-    method,
-    methodArgs: [{ txn: deposit, signer: args.signer.signer }, args.voiRecipient],
-    sender: args.signer.sender,
-    signer: args.signer.signer,
-    suggestedParams: withFee(suggestedParams, 2_000),
-    appForeignAssets: [asSafeNumber(args.usdcAssetId, 'usdc asset id')],
-    appAccounts: [args.voiRecipient],
-  })
-  return atc
 }
 
 export async function buildBurnGroup(args: {
@@ -72,27 +120,16 @@ export async function buildBurnGroup(args: {
   amount: bigint
   algorandRecipient: string
 }): Promise<algosdk.AtomicTransactionComposer> {
-  const suggestedParams = await args.client.getTransactionParams().do()
-  const method = getAbiMethod(voiSpec, 'burn')
-  const deposit = algosdk.makeAssetTransferTxnWithSuggestedParamsFromObject({
-    sender: args.signer.sender,
-    receiver: appAddress(args.voiAppId),
-    amount: asSafeNumber(args.amount, 'amount'),
-    assetIndex: asSafeNumber(args.busdcAssetId, 'bridged asset id'),
-    suggestedParams,
+  return buildOutboundGroup({
+    client: args.client,
+    signer: args.signer,
+    appId: args.voiAppId,
+    spec: voiSpec,
+    methodName: 'burn',
+    assetId: args.busdcAssetId,
+    amount: args.amount,
+    recipient: args.algorandRecipient,
   })
-  const atc = new algosdk.AtomicTransactionComposer()
-  atc.addMethodCall({
-    appID: args.voiAppId,
-    method,
-    methodArgs: [{ txn: deposit, signer: args.signer.signer }, args.algorandRecipient],
-    sender: args.signer.sender,
-    signer: args.signer.signer,
-    suggestedParams: withFee(suggestedParams, 2_000),
-    appForeignAssets: [asSafeNumber(args.busdcAssetId, 'bridged asset id')],
-    appAccounts: [args.algorandRecipient],
-  })
-  return atc
 }
 
 async function buildClaimGroup(args: {
@@ -127,7 +164,7 @@ async function buildClaimGroup(args: {
       asSafeNumber(args.payload.nonce, 'nonce'),
       args.payload.recipient,
       asSafeNumber(args.payload.amount, 'amount'),
-      asSafeNumber(args.payload.expiryRound, 'expiry_round'),
+      asSafeNumber(args.payload.deadline, 'deadline'),
       args.payload.guardianIndices,
       args.payload.signatures,
     ],

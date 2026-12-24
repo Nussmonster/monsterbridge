@@ -68,6 +68,8 @@ function gettersFromGlobals(spec: Arc56Spec, globals: Record<string, bigint | Ui
     get_rotation_nonce: 'rotation_nonce',
     get_guardian_epoch: 'guardian_epoch',
     get_bridged_asset_id: 'bridged_asset_id',
+    get_transfer_ttl: 'transfer_ttl',
+    get_admin_nonce: 'admin_nonce',
   }
   const values: Record<string, bigint> = {}
   for (const getter of listReadonlyGetters(spec)) {
