@@ -386,6 +386,55 @@ def test_old_unpause_proposal_cannot_be_replayed_after_a_later_pause(env, bridge
     assert side.state()["paused"] == 0
 
 
+@pytest.mark.parametrize("kind", ["vault", "voi"])
+def test_no_guardian_approval_works_twice(env, bridge, kind):  # noqa: F811
+    """Use each approval, restore the state it needs, then submit it again."""
+    side = getattr(bridge, kind)
+    other = bridge.voi if kind == "vault" else bridge.vault
+    contract = "AlgorandUsdcVault" if kind == "vault" else "VoiUsdcBridge"
+    guardians, sk = env["guardians"], env["user_sk"]
+    used = {}
+
+    def use(name, **kwargs):
+        action = admin.build(side, name, **kwargs)
+        parts = sign_all(action, guardians)
+        admin.submit(side, action, parts, sk)
+        used[name] = (action, parts)
+
+    def replay(name, on=side, label=contract):
+        action, parts = used[name]
+        expect_fail(lambda: admin.submit(on, action, parts, sk), "invalid guardian signature", label)
+
+    use("set-pauser", address=env["user_addr"])
+    # The other contract has the same guardians and nonce, but a different app and chain.
+    replay("set-pauser", other, "VoiUsdcBridge" if kind == "vault" else "AlgorandUsdcVault")
+    use("set-recovery", address=ZERO_ADDRESS)
+    replay("set-pauser")
+    replay("set-recovery")
+    admin_action = admin.build(side, "set-pauser", address=env["pauser_addr"])
+    admin.submit(side, admin_action, sign_all(admin_action, guardians), sk)
+
+    pause = lambda: side.call(env["pauser_sk"], "pause()void", [], fee=1_000)  # noqa: E731
+    pause()
+    use("propose-unpause")
+    advance_rounds(side.client, sk, TIMELOCK + 1)
+    use("unpause")
+    pause()
+    replay("propose-unpause")
+    side.call(env["pauser_sk"], "propose_unpause()void", [], fee=1_000)
+    advance_rounds(side.client, sk, TIMELOCK + 1)
+    replay("unpause")
+
+    new = make_guardians(3)
+    expiry = side.client.status()["last-round"] + 500
+    use("rotate", keys=new.pubkeys, threshold=THRESHOLD, expiry_round=expiry)
+    use("cancel-rotation")
+    replay("rotate")
+    fresh = admin.build(side, "rotate", keys=new.pubkeys, threshold=THRESHOLD, expiry_round=expiry)
+    admin.submit(side, fresh, sign_all(fresh, guardians), sk)
+    replay("cancel-rotation")
+
+
 def _softhsm_module() -> str | None:
     candidates = [os.environ.get("SOFTHSM2_MODULE", ""), "/usr/lib/softhsm/libsofthsm2.so",
                   "/usr/lib64/pkcs11/libsofthsm2.so", "/opt/homebrew/lib/softhsm/libsofthsm2.so"]
