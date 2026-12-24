@@ -13,3 +13,10 @@ smart_contracts/artifacts/
 .coverage
 htmlcov/
 /tmp/
+
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+.env.local
+.env.*.local
