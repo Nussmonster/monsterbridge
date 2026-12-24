@@ -23,28 +23,33 @@ Off-ramp:
 2. Guardians sign the canonical transfer digest for the destination `guardian_epoch`.
 3. Anyone may submit the attestation to the Algorand vault, which releases native USDC.
 
+Refund, in either direction: each lock or burn stores a transfer record with a deadline. The destination rejects the transfer after that deadline. If it was never claimed, a guardian quorum attests that fact and anyone may return the funds to the original sender with `refund`.
+
 Both directions bind the Algorand USDC asset id in the signed payload.
 
 ## Security properties enforced on chain
 
-- Fixed-width canonical payload hashed with SHA-512/256. The payload binds protocol tag and version, `MSG_TRANSFER`, destination `guardian_epoch`, source and destination genesis hashes, source and destination app ids, nonce, asset id, recipient, amount, and expiry round.
+- Fixed-width canonical payload hashed with SHA-512/256. The payload binds protocol tag and version, `MSG_TRANSFER`, destination `guardian_epoch`, source and destination genesis hashes, source and destination app ids, nonce, asset id, recipient, amount, and the deadline fixed when the transfer was made.
 - The replay nullifier is that digest, stored in box storage and created before any asset transfer. A second box records the source app id and nonce. Changing an unsigned field such as a transaction note cannot create a new claim. This is the class of bug exploited against the Aramid bridge in November 2026, where signatures did not cover the proof bytes used as the duplicate-claim key.
 - Guardian signatures are verified with `ed25519verify_bare`. Indices must be strictly ascending, so the same guardian cannot be counted twice. Threshold must be a strict majority of a 3-to-7 guardian set. `verify_m_of_n` rejects a zero threshold or an uninitialized guardian set.
 - Payments and asset transfers reject `rekey_to`, `close_remainder_to`, `asset_close_to`, and `asset_sender` when those fields exist on the transaction type. Application calls reject rekey and close fields.
 - `UpdateApplication` and `DeleteApplication` are not allowed. Clear-state rejects.
 - Lock, mint, burn, release, bootstrap, rotation propose, and rotation execute require an exact atomic group.
-- Claim and rotation box minimum balance is paid by the caller. Bootstrap MBR includes the application base minimum balance.
+- Transfer, claim, and rotation box minimum balance is paid by the caller. A refund returns the transfer box balance. Bootstrap MBR includes the application base minimum balance.
 - Vault solvency is `USDC balance >= total_locked`. Bridged solvency is `circulating bUSDC <= total_minted`. Unsolicited ASA donations cannot brick mint, burn, lock, or release.
 - Per-transaction cap is enforced on lock, burn, mint, and release. A rolling epoch cap applies to mint and release.
 - Rotation, unpause, and pauser recovery require `bootstrapped == 1`. `MSG_ROTATE` binds `rotation_nonce` and `expiry_round`. Cancel and execute both advance `rotation_nonce`. `MSG_CANCEL_ROTATE` binds `rotation_nonce`, `pending_ready_round`, and `sha512_256(pending_guardians)`.
 - Guardian rotation increments `guardian_epoch`, which is bound into transfer and admin digests so in-flight attestations from a retired set cannot be replayed.
 - The pauser can pause immediately. Unpause requires a proposal, a timelock, and a guardian supermajority. If the pauser is lost or hostile, a guardian supermajority can propose unpause, and a guardian quorum can rotate the pauser.
-- `create` requires distinct local and peer genesis hashes and bounds `timelock_rounds` and `epoch_length`.
+- `bootstrap` and `execute_rotation` require a signature from every guardian being installed, so a mistyped or lost key cannot take a seat.
+- An optional recovery account can propose replacing a lost guardian set after seven timelocks. A live quorum can cancel the proposal or disable the account.
+- Anyone can pause the vault with `pause_if_impaired` while its USDC is frozen or less than `total_locked`.
+- `create` requires distinct local and peer genesis hashes and bounds `timelock_rounds`, `epoch_length`, and `transfer_ttl`.
 - Readonly getters expose caps, threshold, guardian count, bootstrap state, rotation nonce, and guardian epoch.
 
 ## Trust boundaries
 
-Smart contracts cannot see the other chain. A mint or release is only as correct as the guardian quorum that signed it. Guardians can halt progress by going offline, and a colluding majority can authorize an unbacked mint or release. Guardian private keys, relayer liveness, Circle freeze or clawback authority over native Algorand USDC, fiat on-ramps, and a third-party human audit are outside contract scope. See [SECURITY.md](SECURITY.md).
+Smart contracts cannot see the other chain. A mint or release is only as correct as the guardian quorum that signed it. Guardians can halt progress by going offline, and a colluding majority can authorize an unbacked mint or release. Guardian private keys, relayer liveness, Circle freeze or clawback authority over native Algorand USDC, fiat on-ramps, and a third-party human audit are outside contract scope. See [SECURITY.md](SECURITY.md) for the limits and [docs/OPERATIONS.md](docs/OPERATIONS.md) for the guardian service, relayer, monitor, and runbooks.
 
 ## Build
 
@@ -73,19 +78,19 @@ export GOAL_BIN="$(command -v goal)"
 pytest tests -ra
 ```
 
-The suite covers end-to-end on-ramp and off-ramp, replay rejection, duplicate guardian indices, wrong genesis or app id, expiry, tampered recipient or amount, below-threshold signatures, rekey and close fields, group size, zero amount, rate limits, pause and unpause, guardian rotation, supply accounting, and adversarial regressions for the remediated audit findings.
+The suite covers end-to-end on-ramp and off-ramp, replay rejection, duplicate guardian indices, wrong genesis or app id, expiry, tampered recipient or amount, below-threshold signatures, rekey and close fields, group size, zero amount, rate limits, pause and unpause, guardian rotation, supply accounting, adversarial regressions for the remediated audit findings, and the operational cases in `tests/test_operations.py`. The HSM test needs SoftHSM and `requirements-guardian.txt`, and is skipped without them.
 
 ## Deployment outline
 
 1. Compile and compare artifacts with `scripts/verify_build.py`.
-2. Validate production parameters with `scripts/validate_deploy.py`, including distinct genesis hashes and bounded timelock/epoch values.
-3. Create the vault on Algorand with the USDC asset id, both genesis hashes, pauser, caps, and timelock.
-4. Fund the vault application address, then bootstrap it with guardian public keys, threshold, and a caller payment for base MBR, opt-in, and box MBR.
+2. Validate production parameters with `scripts/validate_deploy.py`, including distinct genesis hashes, bounded timelock, epoch and TTL values, and the pauser and recovery accounts.
+3. Create the vault on Algorand with the USDC asset id, both genesis hashes, pauser, caps, timelock, transfer TTL, and recovery account.
+4. Fund the vault application address, then bootstrap it with guardian public keys, threshold, every guardian's acceptance signature, and a caller payment for base MBR, opt-in, and box MBR.
 5. Create the Voi bridge with the Algorand USDC asset id and the swapped genesis hashes.
 6. Fund the Voi application address, then bootstrap it. Record the created bridged ASA id. Confirm freeze, clawback, and manager are the zero address.
 7. Call `set_peer_app` once on each contract with the other chain's app id.
 8. Users must opt in to the asset they will receive before a mint or release.
-9. After a guardian rotation, relayers must re-sign in-flight transfers against the new `guardian_epoch`.
+9. Start the guardian services, at least two relayers, and the monitor. Relayers fetch fresh signatures after a rotation by themselves.
 
 Off-chain signing helpers live in `bridge_lib/attestation.py` and use the same byte layout as `smart_contracts/common.py`.
 

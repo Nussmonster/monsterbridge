@@ -2,12 +2,12 @@
 
 ## What the contracts enforce
 
-The vault and the Voi bridge are immutable after deployment: the ARC-4 router rejects update and delete, and clear-state returns failure. Each contract checks `Global.genesis_hash` against the genesis stored at creation. `create` rejects identical local and peer genesis hashes and bounds `timelock_rounds` and `epoch_length` to `1_000_000`.
+The vault and the Voi bridge are immutable after deployment: the ARC-4 router rejects update and delete, and clear-state returns failure. Each contract checks `Global.genesis_hash` against the genesis stored at creation. `create` rejects identical local and peer genesis hashes and bounds `timelock_rounds` and `epoch_length` to `1_000_000` and `transfer_ttl` to between one hour and 30 days.
 
 A transfer attestation is the SHA-512/256 digest of this fixed-width payload:
 
 ```
-"VOIUSDCBR1" || 0x01 || MSG_TRANSFER || guardian_epoch || src_genesis || dst_genesis || src_app || dst_app || nonce || asset_id || recipient || amount || expiry_round
+"VOIUSDCBR1" || 0x01 || MSG_TRANSFER || guardian_epoch || src_genesis || dst_genesis || src_app || dst_app || nonce || asset_id || recipient || amount || deadline
 ```
 
 `MSG_TRANSFER` is the 8-byte integer `1`. Integers are 8-byte big-endian. Addresses and genesis hashes are 32 bytes. The payload is 171 bytes. Guardians sign the 32-byte digest, not a partial field list and not a separately encoded proof. `guardian_epoch` is the destination contract epoch and increments on every successful `execute_rotation`.
@@ -21,8 +21,10 @@ Admin attestations use:
 - `MSG_UNPAUSE` extra is `unpause_ready_round`.
 - `MSG_ROTATE` extra is `rotation_nonce || expiry_round || new_guardian_keys || new_threshold`.
 - `MSG_CANCEL_ROTATE` extra is `rotation_nonce || pending_ready_round || sha512_256(pending_guardians)`.
-- `MSG_GUARDIAN_PROPOSE_UNPAUSE` extra is empty.
-- `MSG_SET_PAUSER` extra is the new pauser address bytes.
+- `MSG_GUARDIAN_PROPOSE_UNPAUSE` extra is `admin_nonce`, which increments on each use.
+- `MSG_SET_PAUSER` and `MSG_SET_RECOVERY` extra is `admin_nonce || address`. `admin_nonce` increments on each use, so an old approval cannot be replayed.
+- `MSG_REFUND` extra is `nonce || transfer_record`.
+- `MSG_ACCEPT_GUARDIANS` extra is `rotation_nonce || guardian_keys || threshold`, using the epoch and nonce that will be in force once the set is installed.
 
 `rotation_nonce` increments on both `execute_rotation` and `cancel_rotation`, so cancelled or historical rotation signatures cannot be replayed.
 
@@ -44,16 +46,23 @@ Solvency invariants:
 
 `lock` and `burn` reject amounts above `per_tx_cap`, matching `mint` and `release`, so a user cannot trap funds in a deposit the destination cannot honor.
 
+### Refunds
+
+`lock` and `burn` store `sender || recipient || amount || deadline`. The deadline is `latest_timestamp + transfer_ttl` and is part of the signed transfer. The destination rejects a claim once its own clock passes the deadline. A guardian signs a refund only after it sees the destination clock past the deadline and the nonce unconsumed, in that order, so a transfer cannot be both claimed and refunded by honest guardians. `refund` deletes the record, pays only the original sender, and counts toward the epoch cap.
+
+A refund without guardians is deliberately not offered. The source chain cannot see whether a transfer was claimed, so a timeout alone would let a user keep the minted tokens and take the deposit back. If the quorum itself is lost, the recovery account installs a new one, which can then sign refunds.
+
 Rotation, cancel, unpause, and pauser recovery require `bootstrapped == 1`. `bootstrap` requires `pending_ready_round == 0`. A pre-bootstrap caller cannot arm a zero-signature rotation.
 
 ## What the contracts do not enforce
 
 - **Guardian honesty and availability.** The contracts cannot observe the source chain. A colluding majority can sign a lock or burn that never happened. An offline majority can halt mints, releases, unpause, and rotation.
-- **Guardian key custody.** Key generation, hardware storage, rotation ceremonies, and compromise response are operational controls.
-- **Relayer liveness.** Anyone can submit a valid attestation, but someone must submit it before expiry. After rotation, relayers must obtain fresh signatures for the new `guardian_epoch`.
-- **Native USDC issuer controls.** Circle USDC on Algorand retains its own freeze and clawback authorities. This bridge cannot disable those authorities on ASA `31566704`. If Circle freezes the vault or a recipient, `release` inner transfers fail. The contracts reject clawback-style `asset_sender` deposits as defense in depth.
+- **Guardian key custody.** Key generation, hardware storage, rotation ceremonies, and compromise response are operational controls. The contracts check that each key can sign when it is installed, not how it is stored.
+- **Recovery account honesty.** If the guardian quorum is lost or inattentive for the whole recovery delay, the recovery account can install any guardian set. Use a multisig, or the zero address to disable it.
+- **Relayer liveness.** Someone must submit an attestation before the deadline. After it, the transfer can only be refunded.
+- **Native USDC issuer controls.** Circle USDC on Algorand retains its own freeze and clawback authorities. This bridge cannot disable those authorities on ASA `31566704`. If Circle freezes the vault or a recipient, `release` inner transfers fail. Anyone can then pause the vault, and stranded burns become refundable in bUSDC. A clawback halts every release until the vault is recapitalized. The contracts reject clawback-style `asset_sender` deposits as defense in depth.
 - **Fiat ramps and exchange custody.** Bank transfers, card processors, and exchange withdrawal systems are outside AVM.
-- **Cross-chain atomicity.** A lock can remain unmatched if guardians never attest it. Recovery of unmatched locks is an operational process, not an automatic refund path in these contracts.
+- **Cross-chain atomicity.** A lock can remain unmatched until its deadline. Refunding it then needs a guardian quorum. With no quorum and recovery disabled, it stays locked.
 - **Independent audit.** Passing the local test suite is not a formal audit and is not authorization for mainnet funds. A third-party human audit is required before mainnet.
 
 ## Operational controls
@@ -85,6 +94,14 @@ The pytest suite runs compiled TEAL on `algod` and checks:
 - identical-genesis and extreme timelock/epoch rejection at create
 - receiver-not-opted-in mint failure
 
+`tests/test_operations.py` runs the guardian, relayer, monitor, and ceremony code against the same networks:
+
+- a refund before the deadline, twice, or below quorum; a signed mint after the deadline; and a refund request for a claimed transfer
+- a relayer finishing transfers across a rotation, and with unreachable, impostor, or tampering guardians
+- issuer freeze of the vault and of a recipient, clawback, and recapitalization
+- rotation without every new key, recovery from a lost quorum, cancelled and disabled recovery, and pauser approval replay
+- a guardian set held in PKCS#11 tokens
+
 ## Deployment caution
 
-Use distinct production guardian keys, confirm both genesis hashes from trusted nodes, and keep the pauser key separate from guardian keys. Prefer a multisig pauser. Set caps low until the guardian process has been exercised on test networks. After rotation, coordinate a relayer cutover so in-flight transfers are re-signed for the new epoch. Do not treat the bridged Voi ASA as native Circle USDC. Complete an independent human audit before any mainnet funds are deposited.
+Use distinct production guardian keys, confirm both genesis hashes from trusted nodes, and keep the pauser key separate from guardian keys. Prefer a multisig pauser. Set caps low until the guardian process has been exercised on test networks. Keep old guardian services running until both chains have rotated. Do not treat the bridged Voi ASA as native Circle USDC. Complete an independent human audit before any mainnet funds are deposited.

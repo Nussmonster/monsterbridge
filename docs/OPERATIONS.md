@@ -1,0 +1,113 @@
+# Operations
+
+`scripts/bridgectl.py` runs every off-chain role. Each command takes `--config config.json`:
+
+```json
+{
+  "vault": {"algod_url": "http://127.0.0.1:8080", "algod_token_env": "ALGO_TOKEN", "app_id": 0},
+  "voi": {"algod_url": "http://127.0.0.1:8081", "algod_token_env": "VOI_TOKEN", "app_id": 0},
+  "guardians": ["https://guardian-1.example", "https://guardian-2.example", "https://guardian-3.example"],
+  "submitter_mnemonic_env": "SUBMITTER_MNEMONIC",
+  "min_relay_amount": 1000000,
+  "signer": {
+    "type": "pkcs11",
+    "module": "/usr/lib/your-hsm/pkcs11.so",
+    "token_label": "bridge",
+    "key_label": "guardian",
+    "pin_env": "HSM_PIN"
+  }
+}
+```
+
+Secrets are read from the named environment variables and never from the file. Guardians need `signer`; relayers need `submitter_mnemonic_env`. The submitter account only pays fees, so keep its balance small.
+
+## Guardian keys
+
+- Generate each key inside its own HSM as Ed25519, sensitive and non-extractable. `bridgectl` refuses an extractable key.
+- Give each guardian a different operator, location, and HSM. Three keys run by one person are one key.
+- A non-extractable key has no backup. Replace a lost HSM by rotation. Keep enough spare guardians above the threshold to do so.
+- Run your own Algorand and Voi nodes. A guardian attests to what its nodes report, so a shared or hosted node can deceive the quorum.
+- Choose a recovery account that is a multisig held by people who are neither guardians nor the pauser.
+
+### Bootstrap ceremony
+
+1. Every guardian publishes their public key. Read the keys back to each other over a second channel.
+2. The deployer calls `create` on both chains, then shares the app ids.
+3. On each side, every guardian runs the command below, compares the printed set with the agreed one, and shares the output file:
+
+   ```bash
+   python scripts/bridgectl.py --config config.json admin sign accept-bootstrap --side vault \
+     --threshold 2 --key <key-0> --key <key-1> --key <key-2> > accept-<me>.json
+   ```
+
+4. The deployer runs `admin combine` with the same arguments plus `--signatures accept-*.json`, and passes the resulting `signatures` to `bootstrap`. The contract rejects the call unless every guardian signed.
+
+### Planned rotation
+
+Run this on both sides. Epochs are independent, so the order does not matter.
+
+1. `admin sign rotate --side vault --threshold 2 --expiry-round <round> --key ...` by a current quorum, then `admin submit` with the same arguments and `--signatures`.
+2. `admin sign accept-rotation --side vault` by **every** new guardian.
+3. Start the new guardian services and add their URLs to every relayer and monitor config. Leave the old services running.
+4. After the timelock, `admin submit accept-rotation --side vault --signatures ...`.
+5. When both sides have rotated, stop the old services.
+
+Open transfers need no manual re-signing. The relayer asks for new signatures on its next pass.
+
+### Suspected key compromise
+
+- **Fewer than the threshold:** rotate the key out. The attacker cannot move funds alone.
+- **Threshold or more:** pause both sides now. The attacker can still sign an unpause after the timelock, and can cancel a recovery rotation, so a pause only buys time.
+- **An unplanned `rotation-pending` alert:** a quorum runs `admin sign cancel-rotation`, then `admin submit`. If the recovery account made the proposal, also run `set-recovery`.
+
+### Lost quorum
+
+If too few guardians remain to sign, the recovery account calls `recovery_propose_rotation` on both sides. It takes effect after seven ordinary timelocks, and the new guardians then complete steps 2 to 4 above. They can claim or refund everything that got stuck.
+
+If recovery was disabled with the zero address, a lost quorum locks the funds permanently.
+
+## Relayers
+
+```bash
+python scripts/bridgectl.py --config config.json relay
+```
+
+Run at least two, with different operators and submitter accounts. They need no coordination or stored state. A transfer that a relayer skips or misses can be submitted by anyone.
+
+Each pass claims open transfers, refunds expired ones, and calls `pause_if_impaired` if the vault is frozen or short of USDC.
+
+## Monitoring
+
+```bash
+python scripts/bridgectl.py --config config.json monitor
+```
+
+It exits 0 when healthy, 1 on warnings, and 2 on critical alerts, including when it cannot reach a node. Run it every minute from a machine that hosts no other role.
+
+| Alert | Action |
+| --- | --- |
+| `vault-impaired` | Pause the Voi bridge. See the next section. |
+| `unbacked-supply` | Pause both sides. Treat it as a guardian compromise. |
+| `no-quorum` | Restore guardians, or start a recovery rotation. |
+| `rotation-pending` | Confirm it was planned. Otherwise cancel it. |
+| `guardian-down` | Restore that guardian before another fails. |
+| `transfer-stuck` | Check relayer logs, the recipient's opt-in, and the epoch cap. |
+| `refund-due` | Check that relayers and a quorum are running. |
+| `paused` | Expected during an incident. |
+
+## USDC issuer freeze or clawback
+
+Circle can freeze the vault or claw USDC back from it. No contract can prevent that. When it happens:
+
+1. A relayer, or anyone, calls `pause_if_impaired`. Guardians stop signing claims on both sides by themselves.
+2. The pauser pauses the Voi bridge.
+3. Contact Circle. Arrange a contact and a documented compliance process before launch.
+4. After an unfreeze, or once missing USDC has been sent back to the vault address, unpause both sides.
+
+While the vault is short, no release succeeds, so early redeemers cannot take what is left at others' expense. How a permanent loss is shared is a decision for the operator to publish before launch. These contracts do not implement a haircut.
+
+If only a recipient is frozen, their burn becomes refundable in bUSDC after the deadline.
+
+## Transfer deadlines
+
+A transfer can be claimed for `transfer_ttl` seconds after the lock or burn, then only refunded. Seven days is a reasonable start: long enough for a pause, a planned rotation, or an epoch-cap backlog. Deadlines use block timestamps. If a chain halts, its clock lags until it catches up, which can delay a refund but cannot make one unsafe.

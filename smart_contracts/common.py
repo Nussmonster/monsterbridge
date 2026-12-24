@@ -27,6 +27,7 @@ GUARDIAN_BOX = b"G"
 PENDING_BOX = b"P"
 NULLIFIER_PREFIX = b"C"
 NONCE_PREFIX = b"N"
+TRANSFER_PREFIX = b"T"
 CONSUMED_FLAG = b"\x01"
 
 MSG_TRANSFER = 1
@@ -35,15 +36,29 @@ MSG_ROTATE = 3
 MSG_CANCEL_ROTATE = 4
 MSG_GUARDIAN_PROPOSE_UNPAUSE = 5
 MSG_SET_PAUSER = 6
+MSG_REFUND = 7
+MSG_ACCEPT_GUARDIANS = 8
+MSG_SET_RECOVERY = 9
 
 # ~38 days at 3.3s/round. Bounds Global.round + timelock/epoch additions.
 MAX_TIMELOCK_ROUNDS = 1_000_000
 MAX_EPOCH_LENGTH = 1_000_000
 
+# Seconds a transfer may be claimed on the destination before it is refund-only.
+MIN_TRANSFER_TTL = 3_600
+MAX_TRANSFER_TTL = 30 * 24 * 3_600
+
+# A recovery rotation waits this many ordinary timelocks, so a live guardian
+# quorum always has time to cancel it.
+RECOVERY_DELAY_MULTIPLIER = 7
+
 # Box MBR = 2_500 + 400 * (name_len + value_len)
 NULLIFIER_BOX_MBR = 2_500 + 400 * (1 + 32 + 1)
 NONCE_BOX_MBR = 2_500 + 400 * (1 + 8 + 8 + 1)
 CLAIM_BOX_MBR = NULLIFIER_BOX_MBR + NONCE_BOX_MBR
+# Outbound transfer record: sender(32) || recipient(32) || amount(8) || deadline(8)
+TRANSFER_RECORD_LENGTH = 80
+TRANSFER_BOX_MBR = 2_500 + 400 * (1 + 8 + TRANSFER_RECORD_LENGTH)
 BOX_BASE_MBR = 2_500
 BOX_BYTE_MBR = 400
 
@@ -81,6 +96,7 @@ def assert_create_params(
     peer_genesis: Bytes,
     epoch_length: UInt64,
     timelock_rounds: UInt64,
+    transfer_ttl: UInt64,
 ) -> None:
     assert local_genesis.length == 32, "local genesis must be 32 bytes"
     assert peer_genesis.length == 32, "peer genesis must be 32 bytes"
@@ -90,6 +106,8 @@ def assert_create_params(
     assert epoch_length <= MAX_EPOCH_LENGTH, "epoch_length exceeds maximum"
     assert timelock_rounds > 0, "timelock required"
     assert timelock_rounds <= MAX_TIMELOCK_ROUNDS, "timelock exceeds maximum"
+    assert transfer_ttl >= MIN_TRANSFER_TTL, "transfer_ttl below minimum"
+    assert transfer_ttl <= MAX_TRANSFER_TTL, "transfer_ttl exceeds maximum"
 
 
 @subroutine
@@ -120,7 +138,7 @@ def encode_transfer(
     asset_id: UInt64,
     recipient: Account,
     amount: UInt64,
-    expiry_round: UInt64,
+    deadline: UInt64,
     guardian_epoch: UInt64,
 ) -> Bytes:
     """Fixed-width canonical transfer payload. No variable-length fields."""
@@ -139,7 +157,7 @@ def encode_transfer(
         + op.itob(asset_id)
         + recipient.bytes
         + op.itob(amount)
-        + op.itob(expiry_round)
+        + op.itob(deadline)
     )
 
 
@@ -153,7 +171,7 @@ def transfer_digest(
     asset_id: UInt64,
     recipient: Account,
     amount: UInt64,
-    expiry_round: UInt64,
+    deadline: UInt64,
     guardian_epoch: UInt64,
 ) -> Bytes:
     return op.sha512_256(
@@ -166,7 +184,7 @@ def transfer_digest(
             asset_id,
             recipient,
             amount,
-            expiry_round,
+            deadline,
             guardian_epoch,
         )
     )
@@ -193,6 +211,43 @@ def nullifier_key(digest: Bytes) -> Bytes:
 @subroutine
 def nonce_key(src_app: UInt64, nonce: UInt64) -> Bytes:
     return Bytes(NONCE_PREFIX) + op.itob(src_app) + op.itob(nonce)
+
+
+@subroutine
+def transfer_key(nonce: UInt64) -> Bytes:
+    return Bytes(TRANSFER_PREFIX) + op.itob(nonce)
+
+
+@subroutine
+def record_transfer(
+    nonce: UInt64,
+    sender: Account,
+    recipient: Account,
+    amount: UInt64,
+    transfer_ttl: UInt64,
+) -> UInt64:
+    """Store an outbound transfer and return its deadline.
+
+    The deadline is fixed here and signed by guardians, so the destination
+    cannot honor the transfer after it. That is what makes a later refund safe.
+    """
+    deadline = Global.latest_timestamp + transfer_ttl
+    op.Box.put(
+        transfer_key(nonce),
+        sender.bytes + recipient.bytes + op.itob(amount) + op.itob(deadline),
+    )
+    return deadline
+
+
+@subroutine
+def take_refund(nonce: UInt64) -> tuple[Bytes, Account, UInt64]:
+    """Delete an expired transfer record and return (record, sender, amount)."""
+    key = transfer_key(nonce)
+    record, exists = op.Box.get(key)
+    assert exists, "no refundable transfer"
+    assert Global.latest_timestamp > op.extract_uint64(record, 72), "transfer deadline not passed"
+    assert op.Box.delete(key), "transfer box delete failed"
+    return record, Account(op.extract(record, 0, 32)), op.extract_uint64(record, 64)
 
 
 @subroutine
