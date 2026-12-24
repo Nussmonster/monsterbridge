@@ -20,6 +20,19 @@ def test_artifacts_exist_and_are_avm_teal() -> None:
         assert arc56["name"] == name
         assert "contract" in arc32 or "hints" in arc32
         assert (ARTIFACTS / f"{name}.approval.bin").stat().st_size > 100
+        methods = {method["name"] for method in arc56["methods"]}
+        for required in (
+            "get_per_tx_cap",
+            "get_epoch_cap",
+            "get_threshold",
+            "get_guardian_count",
+            "get_bootstrapped",
+            "get_rotation_nonce",
+            "get_guardian_epoch",
+            "guardian_propose_unpause",
+            "set_pauser",
+        ):
+            assert required in methods
 
 
 def test_no_evm_or_solidity_sources() -> None:
@@ -54,9 +67,11 @@ def test_offchain_encoding_matches_fixed_width() -> None:
         recipient=recipient,
         amount=5,
         expiry_round=9,
+        guardian_epoch=0,
     )
-    assert len(payload) == 155
+    assert len(payload) == 171
     assert payload.startswith(b"VOIUSDCBR1\x01")
+    assert payload[11:19] == (1).to_bytes(8, "big")
     digest = sha512_256(payload)
     assert len(digest) == 32
     # Changing any signed field changes the digest; there is no unsigned proof field.
@@ -70,5 +85,25 @@ def test_offchain_encoding_matches_fixed_width() -> None:
         recipient=recipient,
         amount=6,
         expiry_round=9,
+        guardian_epoch=0,
     )
     assert sha512_256(tampered) != digest
+    epoch_tampered = encode_transfer(
+        src_chain=b"\x11" * 32,
+        dst_chain=b"\x22" * 32,
+        src_app=1,
+        dst_app=2,
+        nonce=3,
+        asset_id=31566704,
+        recipient=recipient,
+        amount=5,
+        expiry_round=9,
+        guardian_epoch=1,
+    )
+    assert sha512_256(epoch_tampered) != digest
+
+
+def test_verify_build_does_not_overwrite_committed_artifacts() -> None:
+    source = (ROOT / "scripts" / "verify_build.py").read_text()
+    assert "compile.py" not in source
+    assert "TemporaryDirectory" in source

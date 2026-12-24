@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild contracts and assert committed artifacts match a clean compile."""
+"""Assert committed artifacts match a clean compile. Does not overwrite artifacts/."""
 
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ def digest(path: Path) -> str:
 
 
 def main() -> int:
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "compile.py")], check=True, cwd=ROOT)
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         subprocess.run(

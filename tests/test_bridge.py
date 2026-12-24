@@ -1,10 +1,20 @@
 from __future__ import annotations
 
+import hashlib
+
 import pytest
-from algosdk.transaction import OnComplete
+from algosdk.transaction import AssetTransferTxn, OnComplete
 from algosdk.error import AlgodHTTPError
 
-from bridge_lib.attestation import MSG_CANCEL_ROTATE, MSG_ROTATE, MSG_UNPAUSE
+from bridge_lib.attestation import (
+    MSG_CANCEL_ROTATE,
+    MSG_GUARDIAN_PROPOSE_UNPAUSE,
+    MSG_ROTATE,
+    MSG_SET_PAUSER,
+    MSG_UNPAUSE,
+    cancel_rotate_extra,
+    rotate_extra,
+)
 from tests.support import (
     BridgeApp,
     advance_rounds,
@@ -34,12 +44,20 @@ LOCK = "lock(axfer,address)uint64"
 RELEASE = "release(pay,uint64,uint64,address,uint64,uint64,byte[],byte[])void"
 MINT = "mint(pay,uint64,uint64,address,uint64,uint64,byte[],byte[])void"
 BURN = "burn(axfer,address)uint64"
+PROPOSE_ROTATION = "propose_rotation(pay,byte[],uint64,uint64,byte[],byte[])void"
+EXECUTE_ROTATION = "execute_rotation(pay)void"
+CANCEL_ROTATION = "cancel_rotation(byte[],byte[])void"
+GUARDIAN_PROPOSE_UNPAUSE = "guardian_propose_unpause(byte[],byte[])void"
+SET_PAUSER = "set_pauser(address,byte[],byte[])void"
 
 PER_TX_CAP = 1_000_000
 EPOCH_CAP = 2_000_000
 EPOCH_LENGTH = 40
 TIMELOCK = 4
 THRESHOLD = 2
+VAULT_SCHEMA_INTS = 21
+VOI_SCHEMA_INTS = 22
+SCHEMA_BYTES = 4
 
 
 def _pc_error_messages(pc: int, contract: str | None = None) -> list[str]:
@@ -71,13 +89,28 @@ def expect_fail(fn, needle: str | None = None, contract: str | None = None) -> N
     assert any(needle in item for item in mapped), f"{message} mapped={mapped}"
 
 
+def _ensure_account(client, dispenser_sk: str, addr: str, amount: int = 20_000_000) -> None:
+    try:
+        info = client.account_info(addr)
+        if int(info.get("amount", 0)) >= 1_000_000:
+            return
+    except Exception:
+        pass
+    fund(client, dispenser_sk, addr, amount)
+
+
 @pytest.fixture
-def env(client, dispenser):
-    gh = genesis_hash(client)
+def env(client, voi_client, dispenser, voi_dispenser):
+    algo_gh = genesis_hash(client)
+    voi_gh = genesis_hash(voi_client)
+    assert algo_gh != voi_gh
     guardians = make_guardians(3)
     deployer_addr, deployer_sk = new_account(client, dispenser["sk"], 50_000_000)
     user_addr, user_sk = new_account(client, dispenser["sk"], 30_000_000)
     pauser_addr, pauser_sk = new_account(client, dispenser["sk"], 10_000_000)
+    _ensure_account(voi_client, voi_dispenser["sk"], deployer_addr, 50_000_000)
+    _ensure_account(voi_client, voi_dispenser["sk"], user_addr, 30_000_000)
+    _ensure_account(voi_client, voi_dispenser["sk"], pauser_addr, 10_000_000)
     usdc = create_usdc(client, deployer_sk)
     opt_in(client, user_sk, usdc)
     transfer_asset(client, deployer_sk, user_addr, usdc, 10_000_000)
@@ -86,20 +119,20 @@ def env(client, dispenser):
         client,
         deployer_sk,
         "AlgorandUsdcVault",
-        19,
-        4,
-        _create_args(VAULT_CREATE, usdc, gh, pauser_addr),
+        VAULT_SCHEMA_INTS,
+        SCHEMA_BYTES,
+        _create_args(VAULT_CREATE, usdc, algo_gh, voi_gh, pauser_addr),
     )
     voi = deploy_app(
-        client,
+        voi_client,
         deployer_sk,
         "VoiUsdcBridge",
-        20,
-        4,
-        _create_args(VOI_CREATE, usdc, gh, pauser_addr),
+        VOI_SCHEMA_INTS,
+        SCHEMA_BYTES,
+        _create_args(VOI_CREATE, usdc, voi_gh, algo_gh, pauser_addr),
     )
     fund(client, dispenser["sk"], vault.address, 5_000_000)
-    fund(client, dispenser["sk"], voi.address, 5_000_000)
+    fund(voi_client, voi_dispenser["sk"], voi.address, 5_000_000)
 
     call_app(
         client,
@@ -109,27 +142,31 @@ def env(client, dispenser):
         [0, usdc, guardians.pubkeys, THRESHOLD],
         boxes=[b"G"],
         foreign_assets=[usdc],
-        extra_txns=[payment(client, deployer_sk, vault.address, 400_000)],
+        extra_txns=[payment(client, deployer_sk, vault.address, 500_000)],
         fee=50_000,
     )
     boot = call_app(
-        client,
+        voi_client,
         deployer_sk,
         voi,
         VOI_BOOTSTRAP,
         [0, guardians.pubkeys, THRESHOLD],
         boxes=[b"G"],
         fee=50_000,
-        extra_txns=[payment(client, deployer_sk, voi.address, 500_000)],
+        extra_txns=[payment(voi_client, deployer_sk, voi.address, 600_000)],
     )
     bridged = decode_uint64_return(boot)
-    opt_in(client, user_sk, bridged)
+    opt_in(voi_client, user_sk, bridged)
     call_app(client, deployer_sk, vault, "set_peer_app(uint64)void", [voi.app_id])
-    call_app(client, deployer_sk, voi, "set_peer_app(uint64)void", [vault.app_id])
+    call_app(voi_client, deployer_sk, voi, "set_peer_app(uint64)void", [vault.app_id])
     return {
         "client": client,
-        "gh": gh,
+        "voi_client": voi_client,
+        "algo_gh": algo_gh,
+        "voi_gh": voi_gh,
+        "gh": algo_gh,
         "guardians": guardians,
+        "deployer_addr": deployer_addr,
         "deployer_sk": deployer_sk,
         "user_addr": user_addr,
         "user_sk": user_sk,
@@ -140,15 +177,16 @@ def env(client, dispenser):
         "vault": vault,
         "voi": voi,
         "dispenser_sk": dispenser["sk"],
+        "voi_dispenser_sk": voi_dispenser["sk"],
     }
 
 
-def _create_args(sig: str, usdc: int, gh: bytes, pauser: str) -> list[bytes]:
+def _create_args(sig: str, usdc: int, local_gh: bytes, peer_gh: bytes, pauser: str) -> list[bytes]:
     from tests.support import abi_args
 
     return abi_args(
         sig,
-        [usdc, gh, gh, pauser, PER_TX_CAP, EPOCH_CAP, EPOCH_LENGTH, TIMELOCK],
+        [usdc, local_gh, peer_gh, pauser, PER_TX_CAP, EPOCH_CAP, EPOCH_LENGTH, TIMELOCK],
     )
 
 
@@ -177,17 +215,18 @@ def lock_usdc(env, amount: int, recipient: str | None = None, **axfer_kwargs):
 
 
 def mint_locked(env, nonce: int, amount: int, recipient: str | None = None, **overrides):
-    client = env["client"]
+    client = env["voi_client"]
     recipient = recipient or env["user_addr"]
     expiry = overrides.pop("expiry_round", client.status()["last-round"] + 200)
-    src_chain = overrides.pop("src_chain", env["gh"])
-    dst_chain = overrides.pop("dst_chain", env["gh"])
+    src_chain = overrides.pop("src_chain", env["algo_gh"])
+    dst_chain = overrides.pop("dst_chain", env["voi_gh"])
     src_app = overrides.pop("src_app", env["vault"].app_id)
     dst_app = overrides.pop("dst_app", env["voi"].app_id)
     asset_id = overrides.pop("asset_id", env["usdc"])
     signed_recipient = overrides.pop("signed_recipient", recipient)
     signed_amount = overrides.pop("signed_amount", amount)
     indices = overrides.pop("indices", [0, 1])
+    guardian_epoch = overrides.pop("guardian_epoch", env["voi"].global_uint("guardian_epoch"))
     digest, idx, sigs = sign_transfer(
         env["guardians"],
         src_chain=src_chain,
@@ -199,6 +238,7 @@ def mint_locked(env, nonce: int, amount: int, recipient: str | None = None, **ov
         recipient=signed_recipient,
         amount=signed_amount,
         expiry_round=expiry,
+        guardian_epoch=guardian_epoch,
         indices=indices,
     )
     if "indices_override" in overrides:
@@ -221,7 +261,7 @@ def mint_locked(env, nonce: int, amount: int, recipient: str | None = None, **ov
 
 
 def burn_bridged(env, amount: int, recipient: str | None = None):
-    client = env["client"]
+    client = env["voi_client"]
     deposit = axfer(client, env["user_sk"], env["voi"].address, amount, env["bridged"])
     return call_app(
         client,
@@ -242,8 +282,8 @@ def release_burned(env, nonce: int, amount: int, recipient: str | None = None, *
     src_app = overrides.pop("src_app", env["voi"].app_id)
     digest, idx, sigs = sign_transfer(
         env["guardians"],
-        src_chain=overrides.pop("src_chain", env["gh"]),
-        dst_chain=overrides.pop("dst_chain", env["gh"]),
+        src_chain=overrides.pop("src_chain", env["voi_gh"]),
+        dst_chain=overrides.pop("dst_chain", env["algo_gh"]),
         src_app=src_app,
         dst_app=overrides.pop("dst_app", env["vault"].app_id),
         nonce=nonce,
@@ -251,6 +291,7 @@ def release_burned(env, nonce: int, amount: int, recipient: str | None = None, *
         recipient=overrides.pop("signed_recipient", recipient),
         amount=overrides.pop("signed_amount", amount),
         expiry_round=expiry,
+        guardian_epoch=overrides.pop("guardian_epoch", env["vault"].global_uint("guardian_epoch")),
         indices=overrides.pop("indices", [0, 1]),
     )
     pay = overrides.pop("pay", payment(client, env["user_sk"], env["vault"].address, 40_000))
@@ -268,8 +309,37 @@ def release_burned(env, nonce: int, amount: int, recipient: str | None = None, *
     )
 
 
+def propose_rotation(env, app: BridgeApp, client, new_guardians, expiry: int | None = None, guardians=None):
+    guardians = guardians or env["guardians"]
+    expiry = expiry or client.status()["last-round"] + 200
+    extra = rotate_extra(
+        rotation_nonce=app.global_uint("rotation_nonce"),
+        expiry_round=expiry,
+        new_guardian_keys=new_guardians.pubkeys,
+        new_threshold=THRESHOLD,
+    )
+    ridx, rsigs = sign_admin(
+        guardians,
+        action=MSG_ROTATE,
+        genesis=genesis_hash(client),
+        app_id=app.app_id,
+        extra=extra,
+        guardian_epoch=app.global_uint("guardian_epoch"),
+    )
+    return call_app(
+        client,
+        env["user_sk"],
+        app,
+        PROPOSE_ROTATION,
+        [0, new_guardians.pubkeys, THRESHOLD, expiry, ridx, rsigs],
+        boxes=[b"G", b"P"],
+        extra_txns=[payment(client, env["user_sk"], app.address, 80_000)],
+    ), ridx, rsigs, expiry
+
+
 def test_end_to_end_onramp_and_offramp(env):
     client = env["client"]
+    voi_client = env["voi_client"]
     amount = 500_000
     before_user = asset_balance(client, env["user_addr"], env["usdc"])
     lock = lock_usdc(env, amount)
@@ -277,7 +347,7 @@ def test_end_to_end_onramp_and_offramp(env):
     assert env["vault"].global_uint("total_locked") == amount
     mint_locked(env, nonce, amount)
     assert env["voi"].global_uint("total_minted") == amount
-    assert asset_balance(client, env["user_addr"], env["bridged"]) == amount
+    assert asset_balance(voi_client, env["user_addr"], env["bridged"]) == amount
     assert asset_balance(client, env["vault"].address, env["usdc"]) >= amount
 
     burn = burn_bridged(env, amount)
@@ -286,7 +356,7 @@ def test_end_to_end_onramp_and_offramp(env):
     release_burned(env, burn_nonce, amount)
     assert env["vault"].global_uint("total_locked") == 0
     assert asset_balance(client, env["user_addr"], env["usdc"]) == before_user
-    assert asset_balance(client, env["user_addr"], env["bridged"]) == 0
+    assert asset_balance(voi_client, env["user_addr"], env["bridged"]) == 0
 
 
 def test_replay_of_claimed_mint_and_release_fails(env):
@@ -316,15 +386,16 @@ def test_duplicate_guardian_index_rejected(env):
     nonce = decode_uint64_return(lock)
     digest, idx, sigs = sign_transfer(
         env["guardians"],
-        src_chain=env["gh"],
-        dst_chain=env["gh"],
+        src_chain=env["algo_gh"],
+        dst_chain=env["voi_gh"],
         src_app=env["vault"].app_id,
         dst_app=env["voi"].app_id,
         nonce=nonce,
         asset_id=env["usdc"],
         recipient=env["user_addr"],
         amount=amount,
-        expiry_round=env["client"].status()["last-round"] + 200,
+        expiry_round=env["voi_client"].status()["last-round"] + 200,
+        guardian_epoch=env["voi"].global_uint("guardian_epoch"),
         indices=[0],
     )
     dup_idx = bytes([0, 0])
@@ -348,10 +419,10 @@ def test_wrong_genesis_app_expiry_recipient_amount_and_threshold_fail(env):
     expect_fail(lambda: mint_locked(env, nonce, amount, src_chain=b"\x99" * 32), "invalid guardian signature", "VoiUsdcBridge")
     expect_fail(lambda: mint_locked(env, nonce, amount, dst_app=env["voi"].app_id + 99), "invalid guardian signature", "VoiUsdcBridge")
     expect_fail(lambda: mint_locked(env, nonce, amount, src_app=env["vault"].app_id + 7), "wrong source app id", "VoiUsdcBridge")
-    past = env["client"].status()["last-round"]
-    advance_rounds(env["client"], env["user_sk"], 1)
+    past = env["voi_client"].status()["last-round"]
+    advance_rounds(env["voi_client"], env["user_sk"], 1)
     expect_fail(lambda: mint_locked(env, nonce, amount, expiry_round=past), "attestation expired")
-    other, _sk = new_account(env["client"], env["dispenser_sk"])
+    other, other_sk = new_account(env["voi_client"], env["voi_dispenser_sk"])
     expect_fail(
         lambda: mint_locked(env, nonce, amount, recipient=other, signed_recipient=env["user_addr"]),
         "invalid guardian signature",
@@ -362,6 +433,7 @@ def test_wrong_genesis_app_expiry_recipient_amount_and_threshold_fail(env):
     )
     expect_fail(lambda: mint_locked(env, nonce, amount, indices=[0]), "below threshold")
     mint_locked(env, nonce, amount)
+    _ = other_sk
 
 
 def test_avm_safety_rekey_close_group_and_zero_amount(env):
@@ -424,9 +496,9 @@ def test_avm_safety_rekey_close_group_and_zero_amount(env):
     )
     lock = lock_usdc(env, amount)
     nonce = decode_uint64_return(lock)
-    closer_algo, closer_algo_sk = new_account(client, env["dispenser_sk"], 2_000_000)
+    closer_algo, closer_algo_sk = new_account(env["voi_client"], env["voi_dispenser_sk"], 2_000_000)
     bad_pay = payment(
-        client,
+        env["voi_client"],
         closer_algo_sk,
         env["voi"].address,
         40_000,
@@ -435,11 +507,11 @@ def test_avm_safety_rekey_close_group_and_zero_amount(env):
     )
 
     def close_mint():
-        expiry = client.status()["last-round"] + 200
+        expiry = env["voi_client"].status()["last-round"] + 200
         digest, idx, sigs = sign_transfer(
             env["guardians"],
-            src_chain=env["gh"],
-            dst_chain=env["gh"],
+            src_chain=env["algo_gh"],
+            dst_chain=env["voi_gh"],
             src_app=env["vault"].app_id,
             dst_app=env["voi"].app_id,
             nonce=nonce,
@@ -447,9 +519,10 @@ def test_avm_safety_rekey_close_group_and_zero_amount(env):
             recipient=env["user_addr"],
             amount=amount,
             expiry_round=expiry,
+            guardian_epoch=env["voi"].global_uint("guardian_epoch"),
         )
         return call_app(
-            client,
+            env["voi_client"],
             closer_algo_sk,
             env["voi"],
             MINT,
@@ -469,7 +542,7 @@ def test_avm_safety_rekey_close_group_and_zero_amount(env):
             nonce,
             amount,
             pay=payment(
-                client,
+                env["voi_client"],
                 env["user_sk"],
                 env["voi"].address,
                 40_000,
@@ -487,17 +560,14 @@ def test_avm_safety_rekey_close_group_and_zero_amount(env):
 
 def test_rate_limit_pause_unpause_rotation_and_supply(env):
     client = env["client"]
-    # Per-tx cap
-    lock = lock_usdc(env, PER_TX_CAP + 1)
-    nonce = decode_uint64_return(lock)
-    expect_fail(lambda: mint_locked(env, nonce, PER_TX_CAP + 1), "per-transaction cap")
+    voi_client = env["voi_client"]
+    expect_fail(lambda: lock_usdc(env, PER_TX_CAP + 1), "per-transaction cap")
     mint_locked_ok = lock_usdc(env, PER_TX_CAP)
     nonce_ok = decode_uint64_return(mint_locked_ok)
     mint_locked(env, nonce_ok, PER_TX_CAP)
     assert env["voi"].global_uint("total_minted") == PER_TX_CAP
-    assert env["vault"].global_uint("total_locked") == PER_TX_CAP + 1 + PER_TX_CAP
+    assert env["vault"].global_uint("total_locked") == PER_TX_CAP
 
-    # Epoch cap: second mint of PER_TX_CAP fits, third exceeds EPOCH_CAP.
     lock2 = lock_usdc(env, PER_TX_CAP)
     nonce2 = decode_uint64_return(lock2)
     mint_locked(env, nonce2, PER_TX_CAP)
@@ -505,9 +575,8 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
     nonce3 = decode_uint64_return(lock3)
     expect_fail(lambda: mint_locked(env, nonce3, 1), "epoch rate limit")
 
-    # Pause blocks mint/lock; unpause needs timelock + supermajority.
     call_app(client, env["pauser_sk"], env["vault"], "pause()void", [])
-    call_app(client, env["pauser_sk"], env["voi"], "pause()void", [])
+    call_app(voi_client, env["pauser_sk"], env["voi"], "pause()void", [])
     expect_fail(lambda: lock_usdc(env, 10), "paused")
     expect_fail(lambda: mint_locked(env, nonce3, 1), "paused")
     call_app(client, env["pauser_sk"], env["vault"], "propose_unpause()void", [])
@@ -515,9 +584,10 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
     idx, sigs = sign_admin(
         env["guardians"],
         action=MSG_UNPAUSE,
-        genesis=env["gh"],
+        genesis=env["algo_gh"],
         app_id=env["vault"].app_id,
         extra=ready.to_bytes(8, "big"),
+        guardian_epoch=env["vault"].global_uint("guardian_epoch"),
         indices=[0, 1],
     )
     expect_fail(
@@ -540,20 +610,20 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
         [idx, sigs],
         boxes=[b"G"],
     )
-    # Unpause Voi as well so later burns work.
-    call_app(client, env["pauser_sk"], env["voi"], "propose_unpause()void", [])
+    call_app(voi_client, env["pauser_sk"], env["voi"], "propose_unpause()void", [])
     voi_ready = env["voi"].global_uint("unpause_ready_round")
     vidx, vsigs = sign_admin(
         env["guardians"],
         action=MSG_UNPAUSE,
-        genesis=env["gh"],
+        genesis=env["voi_gh"],
         app_id=env["voi"].app_id,
         extra=voi_ready.to_bytes(8, "big"),
+        guardian_epoch=env["voi"].global_uint("guardian_epoch"),
         indices=[0, 1, 2],
     )
-    advance_rounds(client, env["user_sk"], TIMELOCK + 1)
+    advance_rounds(voi_client, env["user_sk"], TIMELOCK + 1)
     call_app(
-        client,
+        voi_client,
         env["user_sk"],
         env["voi"],
         "execute_unpause(byte[],byte[])void",
@@ -563,62 +633,43 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
     assert env["vault"].global_uint("paused") == 0
     assert env["voi"].global_uint("paused") == 0
 
-    # After epoch rolls, leftover nonce3 can mint.
-    advance_rounds(client, env["user_sk"], EPOCH_LENGTH + 1)
+    advance_rounds(voi_client, env["user_sk"], EPOCH_LENGTH + 1)
     mint_locked(env, nonce3, 1)
-    unmatched = PER_TX_CAP + 1
-    assert env["vault"].global_uint("total_locked") == env["voi"].global_uint("total_minted") + unmatched
 
-    # Timelocked guardian rotation with cancel path, then execute.
     new_guardians = make_guardians(3)
-    extra = new_guardians.pubkeys + THRESHOLD.to_bytes(8, "big")
-    ridx, rsigs = sign_admin(
-        env["guardians"],
-        action=MSG_ROTATE,
-        genesis=env["gh"],
-        app_id=env["vault"].app_id,
-        extra=extra,
-    )
-    call_app(
-        client,
-        env["user_sk"],
-        env["vault"],
-        "propose_rotation(byte[],uint64,byte[],byte[])void",
-        [new_guardians.pubkeys, THRESHOLD, ridx, rsigs],
-        boxes=[b"G", b"P"],
-    )
+    propose_rotation(env, env["vault"], client, new_guardians)
     pending_ready = env["vault"].global_uint("pending_ready_round")
+    pending_keys = new_guardians.pubkeys
+    extra = cancel_rotate_extra(
+        rotation_nonce=env["vault"].global_uint("rotation_nonce"),
+        pending_ready_round=pending_ready,
+        pending_guardian_keys=pending_keys,
+    )
     cidx, csigs = sign_admin(
         env["guardians"],
         action=MSG_CANCEL_ROTATE,
-        genesis=env["gh"],
+        genesis=env["algo_gh"],
         app_id=env["vault"].app_id,
-        extra=pending_ready.to_bytes(8, "big"),
+        extra=extra,
+        guardian_epoch=env["vault"].global_uint("guardian_epoch"),
     )
     call_app(
         client,
         env["user_sk"],
         env["vault"],
-        "cancel_rotation(byte[],byte[])void",
+        CANCEL_ROTATION,
         [cidx, csigs],
         boxes=[b"G", b"P"],
     )
-    call_app(
-        client,
-        env["user_sk"],
-        env["vault"],
-        "propose_rotation(byte[],uint64,byte[],byte[])void",
-        [new_guardians.pubkeys, THRESHOLD, ridx, rsigs],
-        boxes=[b"G", b"P"],
-    )
+    propose_rotation(env, env["vault"], client, new_guardians)
     expect_fail(
         lambda: call_app(
             client,
             env["user_sk"],
             env["vault"],
-            "execute_rotation(pay)void",
+            EXECUTE_ROTATION,
             [0],
-            extra_txns=[payment(client, env["user_sk"], env["vault"].address, 200_000)],
+            extra_txns=[payment(client, env["user_sk"], env["vault"].address, 0)],
             boxes=[b"G", b"P"],
         ),
         "timelock",
@@ -628,19 +679,16 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
         client,
         env["user_sk"],
         env["vault"],
-        "execute_rotation(pay)void",
+        EXECUTE_ROTATION,
         [0],
-        extra_txns=[payment(client, env["user_sk"], env["vault"].address, 200_000)],
+        extra_txns=[payment(client, env["user_sk"], env["vault"].address, 0)],
         boxes=[b"G", b"P"],
     )
 
-    # 1:1 invariant: every minted unit is backed, and the only unmatched lock is the
-    # oversized deposit that the per-transaction cap refused to mint.
-    unmatched = PER_TX_CAP + 1
-    assert env["vault"].global_uint("total_locked") == env["voi"].global_uint("total_minted") + unmatched
+    assert env["vault"].global_uint("total_locked") == env["voi"].global_uint("total_minted")
     vault_usdc = asset_balance(client, env["vault"].address, env["usdc"])
     assert vault_usdc >= env["vault"].global_uint("total_locked")
-    circulating = asset_balance(client, env["user_addr"], env["bridged"])
+    circulating = asset_balance(voi_client, env["user_addr"], env["bridged"])
     assert circulating == env["voi"].global_uint("total_minted")
 
 
@@ -650,7 +698,6 @@ def test_update_and_delete_are_rejected(env):
 
     client = env["client"]
     sp = client.suggested_params()
-    approval = (env["vault"].app_id,)
     for on_complete in (OnComplete.UpdateApplicationOC, OnComplete.DeleteApplicationOC):
         txn = ApplicationCallTxn(
             sender=env["user_addr"],
@@ -661,4 +708,500 @@ def test_update_and_delete_are_rejected(env):
             clear_program=b"\x06\x81\x01" if on_complete == OnComplete.UpdateApplicationOC else None,
         )
         expect_fail(lambda txn=txn: send(client, txn.sign(env["user_sk"])))
-    _ = approval
+
+
+def test_mb01_direct_donation_does_not_brick_bridge(env):
+    amount = 300_000
+    lock = lock_usdc(env, amount)
+    nonce = decode_uint64_return(lock)
+    mint_locked(env, nonce, amount)
+    transfer_asset(env["voi_client"], env["user_sk"], env["voi"].address, env["bridged"], 1)
+    transfer_asset(env["client"], env["user_sk"], env["vault"].address, env["usdc"], 1)
+
+    lock2 = lock_usdc(env, 50_000)
+    nonce2 = decode_uint64_return(lock2)
+    mint_locked(env, nonce2, 50_000)
+    burn = burn_bridged(env, 50_000)
+    burn_nonce = decode_uint64_return(burn)
+    release_burned(env, burn_nonce, 50_000)
+    circulating = asset_balance(env["voi_client"], env["user_addr"], env["bridged"])
+    assert circulating <= env["voi"].global_uint("total_minted")
+    assert asset_balance(env["client"], env["vault"].address, env["usdc"]) >= env["vault"].global_uint("total_locked")
+
+
+def test_mb02_pre_bootstrap_zero_sig_rotation_rejected(client, dispenser):
+    algo_gh = genesis_hash(client)
+    peer_gh = b"\x42" * 32
+    guardians = make_guardians(3)
+    attacker = make_guardians(3)
+    deployer_addr, deployer_sk = new_account(client, dispenser["sk"], 20_000_000)
+    pauser_addr, _ = new_account(client, dispenser["sk"], 2_000_000)
+    usdc = create_usdc(client, deployer_sk)
+    vault = deploy_app(
+        client,
+        deployer_sk,
+        "AlgorandUsdcVault",
+        VAULT_SCHEMA_INTS,
+        SCHEMA_BYTES,
+        _create_args(VAULT_CREATE, usdc, algo_gh, peer_gh, pauser_addr),
+    )
+    fund(client, dispenser["sk"], vault.address, 2_000_000)
+    expect_fail(
+        lambda: call_app(
+            client,
+            deployer_sk,
+            vault,
+            PROPOSE_ROTATION,
+            [0, attacker.pubkeys, THRESHOLD, client.status()["last-round"] + 50, b"", b""],
+            boxes=[b"G", b"P"],
+            extra_txns=[payment(client, deployer_sk, vault.address, 80_000)],
+        ),
+        "not bootstrapped",
+        "AlgorandUsdcVault",
+    )
+    call_app(
+        client,
+        deployer_sk,
+        vault,
+        VAULT_BOOTSTRAP,
+        [0, usdc, guardians.pubkeys, THRESHOLD],
+        boxes=[b"G"],
+        foreign_assets=[usdc],
+        extra_txns=[payment(client, deployer_sk, vault.address, 500_000)],
+        fee=50_000,
+    )
+    assert vault.global_uint("bootstrapped") == 1
+    assert vault.global_uint("pending_ready_round") == 0
+    _ = deployer_addr
+
+
+def test_mb03_cancelled_and_historical_rotation_cannot_replay(env):
+    client = env["client"]
+    vault = env["vault"]
+    first = make_guardians(3)
+    _, ridx, rsigs, expiry = propose_rotation(env, vault, client, first)
+    pending_ready = vault.global_uint("pending_ready_round")
+    extra = cancel_rotate_extra(
+        rotation_nonce=vault.global_uint("rotation_nonce"),
+        pending_ready_round=pending_ready,
+        pending_guardian_keys=first.pubkeys,
+    )
+    cidx, csigs = sign_admin(
+        env["guardians"],
+        action=MSG_CANCEL_ROTATE,
+        genesis=env["algo_gh"],
+        app_id=vault.app_id,
+        extra=extra,
+        guardian_epoch=vault.global_uint("guardian_epoch"),
+    )
+    call_app(client, env["user_sk"], vault, CANCEL_ROTATION, [cidx, csigs], boxes=[b"G", b"P"])
+    nonce_after_cancel = vault.global_uint("rotation_nonce")
+    assert nonce_after_cancel == 1
+    expect_fail(
+        lambda: call_app(
+            client,
+            env["user_sk"],
+            vault,
+            PROPOSE_ROTATION,
+            [0, first.pubkeys, THRESHOLD, expiry, ridx, rsigs],
+            boxes=[b"G", b"P"],
+            extra_txns=[payment(client, env["user_sk"], vault.address, 80_000)],
+        ),
+        "invalid guardian signature",
+        "AlgorandUsdcVault",
+    )
+
+    second = make_guardians(3)
+    propose_rotation(env, vault, client, second)
+    advance_rounds(client, env["user_sk"], TIMELOCK + 1)
+    call_app(
+        client,
+        env["user_sk"],
+        vault,
+        EXECUTE_ROTATION,
+        [0],
+        extra_txns=[payment(client, env["user_sk"], vault.address, 0)],
+        boxes=[b"G", b"P"],
+    )
+    assert vault.global_uint("guardian_epoch") == 1
+    historical = make_guardians(3)
+    expiry2 = client.status()["last-round"] + 200
+    stale_extra = rotate_extra(
+        rotation_nonce=0,
+        expiry_round=expiry2,
+        new_guardian_keys=historical.pubkeys,
+        new_threshold=THRESHOLD,
+    )
+    sidx, ssigs = sign_admin(
+        second,
+        action=MSG_ROTATE,
+        genesis=env["algo_gh"],
+        app_id=vault.app_id,
+        extra=stale_extra,
+        guardian_epoch=0,
+    )
+    expect_fail(
+        lambda: call_app(
+            client,
+            env["user_sk"],
+            vault,
+            PROPOSE_ROTATION,
+            [0, historical.pubkeys, THRESHOLD, expiry2, sidx, ssigs],
+            boxes=[b"G", b"P"],
+            extra_txns=[payment(client, env["user_sk"], vault.address, 80_000)],
+        ),
+        "invalid guardian signature",
+        "AlgorandUsdcVault",
+    )
+
+
+def test_mb04_over_cap_lock_and_burn_rejected(env):
+    expect_fail(lambda: lock_usdc(env, PER_TX_CAP + 1), "per-transaction cap")
+    lock = lock_usdc(env, PER_TX_CAP)
+    nonce = decode_uint64_return(lock)
+    mint_locked(env, nonce, PER_TX_CAP)
+    lock2 = lock_usdc(env, 1)
+    nonce2 = decode_uint64_return(lock2)
+    mint_locked(env, nonce2, 1)
+    expect_fail(lambda: burn_bridged(env, PER_TX_CAP + 1), "per-transaction cap")
+    assert env["vault"].global_uint("per_tx_cap") == PER_TX_CAP
+    assert env["voi"].global_uint("per_tx_cap") == PER_TX_CAP
+    cap = call_app(env["client"], env["user_sk"], env["vault"], "get_per_tx_cap()uint64", [])
+    assert decode_uint64_return(cap) == PER_TX_CAP
+
+
+def test_mb05_guardian_recovery_when_pauser_hostile(env):
+    client = env["client"]
+    vault = env["vault"]
+    call_app(client, env["pauser_sk"], vault, "pause()void", [])
+    expect_fail(lambda: lock_usdc(env, 10), "paused")
+    idx, sigs = sign_admin(
+        env["guardians"],
+        action=MSG_GUARDIAN_PROPOSE_UNPAUSE,
+        genesis=env["algo_gh"],
+        app_id=vault.app_id,
+        extra=b"",
+        guardian_epoch=vault.global_uint("guardian_epoch"),
+        indices=[0, 1, 2],
+    )
+    call_app(
+        client,
+        env["user_sk"],
+        vault,
+        GUARDIAN_PROPOSE_UNPAUSE,
+        [idx, sigs],
+        boxes=[b"G"],
+    )
+    expect_fail(
+        lambda: call_app(client, env["pauser_sk"], vault, "propose_unpause()void", []),
+        "unpause already proposed",
+        "AlgorandUsdcVault",
+    )
+    ready = vault.global_uint("unpause_ready_round")
+    uidx, usigs = sign_admin(
+        env["guardians"],
+        action=MSG_UNPAUSE,
+        genesis=env["algo_gh"],
+        app_id=vault.app_id,
+        extra=ready.to_bytes(8, "big"),
+        guardian_epoch=vault.global_uint("guardian_epoch"),
+        indices=[0, 1, 2],
+    )
+    advance_rounds(client, env["user_sk"], TIMELOCK + 1)
+    call_app(
+        client,
+        env["user_sk"],
+        vault,
+        "execute_unpause(byte[],byte[])void",
+        [uidx, usigs],
+        boxes=[b"G"],
+    )
+    assert vault.global_uint("paused") == 0
+
+    new_pauser, new_pauser_sk = new_account(client, env["dispenser_sk"], 2_000_000)
+    pidx, psigs = sign_admin(
+        env["guardians"],
+        action=MSG_SET_PAUSER,
+        genesis=env["algo_gh"],
+        app_id=vault.app_id,
+        extra=__import__("algosdk").encoding.decode_address(new_pauser),
+        guardian_epoch=vault.global_uint("guardian_epoch"),
+    )
+    call_app(
+        client,
+        env["user_sk"],
+        vault,
+        SET_PAUSER,
+        [new_pauser, pidx, psigs],
+        boxes=[b"G"],
+        accounts=[new_pauser],
+    )
+    call_app(client, new_pauser_sk, vault, "pause()void", [])
+    expect_fail(lambda: call_app(client, env["pauser_sk"], vault, "pause()void", []), "only pauser")
+    lock_fail_paused = True
+    expect_fail(lambda: lock_usdc(env, 10), "paused")
+    _ = lock_fail_paused
+
+
+def test_mb06_rotation_invalidates_inflight_attestations(env):
+    amount = 110_000
+    lock = lock_usdc(env, amount)
+    nonce = decode_uint64_return(lock)
+    stale_epoch = env["voi"].global_uint("guardian_epoch")
+    new_guardians = make_guardians(3)
+    propose_rotation(env, env["voi"], env["voi_client"], new_guardians)
+    advance_rounds(env["voi_client"], env["user_sk"], TIMELOCK + 1)
+    call_app(
+        env["voi_client"],
+        env["user_sk"],
+        env["voi"],
+        EXECUTE_ROTATION,
+        [0],
+        extra_txns=[payment(env["voi_client"], env["user_sk"], env["voi"].address, 0)],
+        boxes=[b"G", b"P"],
+    )
+    expect_fail(
+        lambda: mint_locked(env, nonce, amount, guardian_epoch=stale_epoch),
+        "invalid guardian signature",
+        "VoiUsdcBridge",
+    )
+    env["guardians"] = new_guardians
+    mint_locked(env, nonce, amount)
+
+
+def test_mb07_rotation_mbr_and_bootstrap_min_balance(env):
+    client = env["client"]
+    vault = env["vault"]
+    new_guardians = make_guardians(3)
+    expiry = client.status()["last-round"] + 200
+    extra = rotate_extra(
+        rotation_nonce=vault.global_uint("rotation_nonce"),
+        expiry_round=expiry,
+        new_guardian_keys=new_guardians.pubkeys,
+        new_threshold=THRESHOLD,
+    )
+    ridx, rsigs = sign_admin(
+        env["guardians"],
+        action=MSG_ROTATE,
+        genesis=env["algo_gh"],
+        app_id=vault.app_id,
+        extra=extra,
+        guardian_epoch=vault.global_uint("guardian_epoch"),
+    )
+    expect_fail(
+        lambda: call_app(
+            client,
+            env["user_sk"],
+            vault,
+            PROPOSE_ROTATION,
+            [0, new_guardians.pubkeys, THRESHOLD, expiry, ridx, rsigs],
+            boxes=[b"G", b"P"],
+            extra_txns=[payment(client, env["user_sk"], vault.address, 1)],
+        ),
+        "insufficient rotation propose MBR",
+        "AlgorandUsdcVault",
+    )
+    propose_rotation(env, vault, client, new_guardians)
+    advance_rounds(client, env["user_sk"], TIMELOCK + 1)
+    call_app(
+        client,
+        env["user_sk"],
+        vault,
+        EXECUTE_ROTATION,
+        [0],
+        extra_txns=[payment(client, env["user_sk"], vault.address, 0)],
+        boxes=[b"G", b"P"],
+    )
+
+
+def test_mb08_cancel_rotation_same_round_replay_fails(env):
+    client = env["client"]
+    vault = env["vault"]
+    first = make_guardians(3)
+    propose_rotation(env, vault, client, first)
+    pending_ready = vault.global_uint("pending_ready_round")
+    extra = cancel_rotate_extra(
+        rotation_nonce=vault.global_uint("rotation_nonce"),
+        pending_ready_round=pending_ready,
+        pending_guardian_keys=first.pubkeys,
+    )
+    cidx, csigs = sign_admin(
+        env["guardians"],
+        action=MSG_CANCEL_ROTATE,
+        genesis=env["algo_gh"],
+        app_id=vault.app_id,
+        extra=extra,
+        guardian_epoch=vault.global_uint("guardian_epoch"),
+    )
+    call_app(client, env["user_sk"], vault, CANCEL_ROTATION, [cidx, csigs], boxes=[b"G", b"P"])
+    second = make_guardians(3)
+    propose_rotation(env, vault, client, second)
+    expect_fail(
+        lambda: call_app(
+            client,
+            env["user_sk"],
+            vault,
+            CANCEL_ROTATION,
+            [cidx, csigs],
+            boxes=[b"G", b"P"],
+        ),
+        "invalid guardian signature",
+        "AlgorandUsdcVault",
+    )
+
+
+def test_mb09_clawback_asset_transfer_rejected(client, dispenser):
+    algo_gh = genesis_hash(client)
+    peer_gh = b"\x24" * 32
+    guardians = make_guardians(3)
+    deployer_addr, deployer_sk = new_account(client, dispenser["sk"], 30_000_000)
+    user_addr, user_sk = new_account(client, dispenser["sk"], 10_000_000)
+    pauser_addr, _ = new_account(client, dispenser["sk"], 2_000_000)
+    usdc = create_usdc(client, deployer_sk, clawback=deployer_addr)
+    opt_in(client, user_sk, usdc)
+    transfer_asset(client, deployer_sk, user_addr, usdc, 1_000_000)
+    vault = deploy_app(
+        client,
+        deployer_sk,
+        "AlgorandUsdcVault",
+        VAULT_SCHEMA_INTS,
+        SCHEMA_BYTES,
+        _create_args(VAULT_CREATE, usdc, algo_gh, peer_gh, pauser_addr),
+    )
+    fund(client, dispenser["sk"], vault.address, 2_000_000)
+    call_app(
+        client,
+        deployer_sk,
+        vault,
+        VAULT_BOOTSTRAP,
+        [0, usdc, guardians.pubkeys, THRESHOLD],
+        boxes=[b"G"],
+        foreign_assets=[usdc],
+        extra_txns=[payment(client, deployer_sk, vault.address, 500_000)],
+        fee=50_000,
+    )
+    call_app(client, deployer_sk, vault, "set_peer_app(uint64)void", [99])
+
+    def clawback_lock():
+        sp = client.suggested_params()
+        claw = AssetTransferTxn(
+            sender=deployer_addr,
+            sp=sp,
+            receiver=vault.address,
+            amt=10_000,
+            index=usdc,
+            revocation_target=user_addr,
+        )
+        return call_app(
+            client,
+            deployer_sk,
+            vault,
+            LOCK,
+            [0, user_addr],
+            foreign_assets=[usdc],
+            extra_txns=[claw],
+            accounts=[user_addr],
+        )
+
+    expect_fail(clawback_lock, "asset_sender", "AlgorandUsdcVault")
+
+
+def test_mb10_transfer_digest_includes_message_type() -> None:
+    from algosdk import account
+    from bridge_lib.attestation import MSG_TRANSFER, encode_transfer
+
+    _sk, recipient = account.generate_account()
+    payload = encode_transfer(
+        src_chain=b"\x11" * 32,
+        dst_chain=b"\x22" * 32,
+        src_app=1,
+        dst_app=2,
+        nonce=3,
+        asset_id=4,
+        recipient=recipient,
+        amount=5,
+        expiry_round=6,
+        guardian_epoch=7,
+    )
+    assert payload[11:19] == MSG_TRANSFER.to_bytes(8, "big")
+    assert payload[19:27] == (7).to_bytes(8, "big")
+
+
+def test_mb12_create_rejects_identical_genesis_and_extreme_params(client, dispenser):
+    algo_gh = genesis_hash(client)
+    pauser_addr, _ = new_account(client, dispenser["sk"], 2_000_000)
+    deployer_addr, deployer_sk = new_account(client, dispenser["sk"], 10_000_000)
+    usdc = create_usdc(client, deployer_sk)
+    from tests.support import abi_args
+
+    expect_fail(
+        lambda: deploy_app(
+            client,
+            deployer_sk,
+            "AlgorandUsdcVault",
+            VAULT_SCHEMA_INTS,
+            SCHEMA_BYTES,
+            abi_args(
+                VAULT_CREATE,
+                [usdc, algo_gh, algo_gh, pauser_addr, PER_TX_CAP, EPOCH_CAP, EPOCH_LENGTH, TIMELOCK],
+            ),
+        ),
+        "local and peer genesis must differ",
+        "AlgorandUsdcVault",
+    )
+    expect_fail(
+        lambda: deploy_app(
+            client,
+            deployer_sk,
+            "AlgorandUsdcVault",
+            VAULT_SCHEMA_INTS,
+            SCHEMA_BYTES,
+            abi_args(
+                VAULT_CREATE,
+                [usdc, algo_gh, b"\x11" * 32, pauser_addr, PER_TX_CAP, EPOCH_CAP, 2_000_000, TIMELOCK],
+            ),
+        ),
+        "epoch_length exceeds maximum",
+        "AlgorandUsdcVault",
+    )
+    expect_fail(
+        lambda: deploy_app(
+            client,
+            deployer_sk,
+            "AlgorandUsdcVault",
+            VAULT_SCHEMA_INTS,
+            SCHEMA_BYTES,
+            abi_args(
+                VAULT_CREATE,
+                [usdc, algo_gh, b"\x11" * 32, pauser_addr, PER_TX_CAP, EPOCH_CAP, EPOCH_LENGTH, 2_000_000],
+            ),
+        ),
+        "timelock exceeds maximum",
+        "AlgorandUsdcVault",
+    )
+    _ = deployer_addr
+
+
+def test_mb13_readonly_config_getters(env):
+    client = env["client"]
+    vault = env["vault"]
+    for method, expected in (
+        ("get_epoch_cap()uint64", EPOCH_CAP),
+        ("get_threshold()uint64", THRESHOLD),
+        ("get_guardian_count()uint64", 3),
+        ("get_bootstrapped()uint64", 1),
+        ("get_rotation_nonce()uint64", 0),
+        ("get_guardian_epoch()uint64", 0),
+    ):
+        result = call_app(client, env["user_sk"], vault, method, [])
+        assert decode_uint64_return(result) == expected
+
+
+def test_receiver_not_opted_in_mint_fails(env):
+    amount = 90_000
+    lock = lock_usdc(env, amount)
+    nonce = decode_uint64_return(lock)
+    stranger, stranger_sk = new_account(env["voi_client"], env["voi_dispenser_sk"])
+    expect_fail(lambda: mint_locked(env, nonce, amount, recipient=stranger))
+    _ = stranger_sk
+    mint_locked(env, nonce, amount)

@@ -33,11 +33,19 @@ MSG_TRANSFER = 1
 MSG_UNPAUSE = 2
 MSG_ROTATE = 3
 MSG_CANCEL_ROTATE = 4
+MSG_GUARDIAN_PROPOSE_UNPAUSE = 5
+MSG_SET_PAUSER = 6
+
+# ~38 days at 3.3s/round. Bounds Global.round + timelock/epoch additions.
+MAX_TIMELOCK_ROUNDS = 1_000_000
+MAX_EPOCH_LENGTH = 1_000_000
 
 # Box MBR = 2_500 + 400 * (name_len + value_len)
 NULLIFIER_BOX_MBR = 2_500 + 400 * (1 + 32 + 1)
 NONCE_BOX_MBR = 2_500 + 400 * (1 + 8 + 8 + 1)
 CLAIM_BOX_MBR = NULLIFIER_BOX_MBR + NONCE_BOX_MBR
+BOX_BASE_MBR = 2_500
+BOX_BYTE_MBR = 400
 
 
 @subroutine
@@ -52,6 +60,7 @@ def assert_safe_asset_transfer(txn: gtxn.AssetTransferTransaction) -> None:
     assert txn.type == TransactionType.AssetTransfer, "expected asset transfer"
     assert txn.rekey_to == Global.zero_address, "rekey_to must be zero"
     assert txn.asset_close_to == Global.zero_address, "asset_close_to must be zero"
+    assert txn.asset_sender == Global.zero_address, "asset_sender must be zero"
 
 
 @subroutine
@@ -64,6 +73,23 @@ def assert_safe_app_call() -> None:
 @subroutine
 def assert_local_genesis(expected: Bytes) -> None:
     assert Global.genesis_hash == expected, "wrong local genesis hash"
+
+
+@subroutine
+def assert_create_params(
+    local_genesis: Bytes,
+    peer_genesis: Bytes,
+    epoch_length: UInt64,
+    timelock_rounds: UInt64,
+) -> None:
+    assert local_genesis.length == 32, "local genesis must be 32 bytes"
+    assert peer_genesis.length == 32, "peer genesis must be 32 bytes"
+    assert local_genesis != peer_genesis, "local and peer genesis must differ"
+    assert_local_genesis(local_genesis)
+    assert epoch_length > 0, "epoch_length required"
+    assert epoch_length <= MAX_EPOCH_LENGTH, "epoch_length exceeds maximum"
+    assert timelock_rounds > 0, "timelock required"
+    assert timelock_rounds <= MAX_TIMELOCK_ROUNDS, "timelock exceeds maximum"
 
 
 @subroutine
@@ -80,6 +106,11 @@ def checked_sub(a: UInt64, b: UInt64) -> UInt64:
 
 
 @subroutine
+def box_mbr(name_len: UInt64, value_len: UInt64) -> UInt64:
+    return BOX_BASE_MBR + BOX_BYTE_MBR * (name_len + value_len)
+
+
+@subroutine
 def encode_transfer(
     src_chain: Bytes,
     dst_chain: Bytes,
@@ -90,6 +121,7 @@ def encode_transfer(
     recipient: Account,
     amount: UInt64,
     expiry_round: UInt64,
+    guardian_epoch: UInt64,
 ) -> Bytes:
     """Fixed-width canonical transfer payload. No variable-length fields."""
     assert src_chain.length == 32, "src_chain must be 32 bytes"
@@ -97,6 +129,8 @@ def encode_transfer(
     return (
         Bytes(PROTOCOL_TAG)
         + Bytes(b"\x01")
+        + op.itob(UInt64(MSG_TRANSFER))
+        + op.itob(guardian_epoch)
         + src_chain
         + dst_chain
         + op.itob(src_app)
@@ -120,6 +154,7 @@ def transfer_digest(
     recipient: Account,
     amount: UInt64,
     expiry_round: UInt64,
+    guardian_epoch: UInt64,
 ) -> Bytes:
     return op.sha512_256(
         encode_transfer(
@@ -132,18 +167,20 @@ def transfer_digest(
             recipient,
             amount,
             expiry_round,
+            guardian_epoch,
         )
     )
 
 
 @subroutine
-def admin_digest(action: UInt64, extra: Bytes) -> Bytes:
+def admin_digest(action: UInt64, guardian_epoch: UInt64, extra: Bytes) -> Bytes:
     return op.sha512_256(
         Bytes(PROTOCOL_TAG)
         + Bytes(b"\x01")
         + op.itob(action)
         + Global.genesis_hash
         + op.itob(Global.current_application_id.id)
+        + op.itob(guardian_epoch)
         + extra
     )
 
@@ -197,6 +234,8 @@ def verify_m_of_n(
     required: UInt64,
 ) -> None:
     """Verify M-of-N Ed25519 signatures with strictly ascending guardian indices."""
+    assert guardian_count >= MIN_GUARDIANS, "guardians not initialized"
+    assert required > 0, "threshold must be non-zero"
     n = indices.length
     assert n >= required, "below threshold"
     assert n <= guardian_count, "too many signatures"
