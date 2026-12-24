@@ -52,6 +52,8 @@ Solvency invariants:
 
 A refund without guardians is deliberately not offered. The source chain cannot see whether a transfer was claimed, so a timeout alone would let a user keep the minted tokens and take the deposit back. If the quorum itself is lost, the recovery account installs a new one, which can then sign refunds.
 
+Mint, release, and refund apply a rolling leaky-bucket rate limit. Global state keeps two `uint64` slots: last accounted round (`epoch_start`) and used capacity (`epoch_outflow`). On each of those calls the contract computes elapsed rounds and, when `0 < elapsed < epoch_length`, refills `floor(elapsed * epoch_cap / epoch_length)` using `mulw` and `divmodw`. That wide multiply/divide keeps `elapsed * epoch_cap` from overflowing `uint64` even when `epoch_cap` is large. If used capacity is zero, or elapsed rounds are at least `epoch_length`, the bucket resets and the new amount must still be `<= epoch_cap`. Floor rounding is conservative: when a positive refill is applied, last accounted round advances to the current round and the unused fractional remainder is discarded. When the floored refill is zero, last accounted round is left unchanged so a burst of same-round or next-round calls cannot stall refill forever. The limiter keeps outflow at or below `epoch_cap` in every window of `epoch_length` rounds.
+
 Rotation, cancel, unpause, and pauser recovery require `bootstrapped == 1`. `bootstrap` requires `pending_ready_round == 0`. A pre-bootstrap caller cannot arm a zero-signature rotation.
 
 ## What the contracts do not enforce
@@ -72,7 +74,7 @@ Rotation, cancel, unpause, and pauser recovery require `bootstrapped == 1`. `boo
 - If the pauser is lost or refuses to propose, a guardian supermajority can call `guardian_propose_unpause`. A later pauser proposal cannot push back an already armed unpause timelock.
 - A guardian quorum can call `set_pauser` to replace a lost or hostile pauser.
 - Guardian rotation is propose, wait `timelock_rounds`, then execute. The current guardian set can cancel a pending rotation. Propose requires caller-paid box MBR for the pending guardian set. Execute charges only a positive MBR delta.
-- Outbound and inbound amounts are limited by `per_tx_cap`. Mint and release are also limited by a rolling `epoch_cap`.
+- Outbound and inbound amounts are limited by `per_tx_cap`. Mint, release, and refund are also limited by a rolling leaky-bucket `epoch_cap` with linear refill and 128-bit refill math.
 - Readonly getters expose `per_tx_cap`, `epoch_cap`, `threshold`, `guardian_count`, `bootstrapped`, `rotation_nonce`, and `guardian_epoch`.
 
 ## Replay and AVM checks covered by tests
@@ -84,7 +86,7 @@ The pytest suite runs compiled TEAL on `algod` and checks:
 - duplicate guardian index
 - wrong genesis hash, wrong app id, expired round, tampered recipient, tampered amount, and below-threshold signatures
 - `rekey_to`, `close_remainder_to`, `asset_close_to`, `asset_sender`, wrong group size, and zero amount
-- per-transaction cap on lock, burn, mint, and release; epoch cap; pause; timelocked unpause; timelocked rotation with cancel; and locked-versus-minted accounting
+- per-transaction cap on lock, burn, mint, and release; leaky-bucket epoch cap, including boundary-burst rejection, full refill after `epoch_length`, and wide-math refill when `elapsed * epoch_cap` exceeds `2^64-1`; pause; timelocked unpause; timelocked rotation with cancel; and locked-versus-minted accounting
 - direct 1-unit bUSDC and USDC donations that must not brick the bridge
 - pre-bootstrap zero-signature rotation rejection
 - cancelled and historical rotation replay rejection

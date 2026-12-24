@@ -12,7 +12,14 @@ def test_artifacts_exist_and_are_avm_teal() -> None:
         clear = (ARTIFACTS / f"{name}.clear.teal").read_text()
         assert approval.startswith("#pragma version 11")
         assert clear.startswith("#pragma version 11")
-        for opcode in ("ed25519verify_bare", "sha512_256", "box_create", "box_get"):
+        for opcode in (
+            "ed25519verify_bare",
+            "sha512_256",
+            "box_create",
+            "box_get",
+            "mulw",
+            "divmodw",
+        ):
             assert opcode in approval
         assert "txn OnCompletion" in approval
         arc56 = json.loads((ARTIFACTS / f"{name}.arc56.json").read_text())

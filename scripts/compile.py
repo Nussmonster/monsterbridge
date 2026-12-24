@@ -54,7 +54,14 @@ def main() -> int:
         teal = (ARTIFACTS / f"{name}.approval.teal").read_text()
         if not teal.startswith("#pragma version 11"):
             raise SystemExit(f"{name} is not TEAL version 11")
-        for opcode in ("ed25519verify_bare", "sha512_256", "box_create", "box_get"):
+        for opcode in (
+            "ed25519verify_bare",
+            "sha512_256",
+            "box_create",
+            "box_get",
+            "mulw",
+            "divmodw",
+        ):
             if opcode not in teal:
                 raise SystemExit(f"{name} TEAL missing {opcode}")
     print(f"compiled artifacts written to {ARTIFACTS}")

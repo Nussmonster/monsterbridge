@@ -626,28 +626,77 @@ apply_rate_limit:
     //     epoch_outflow: UInt64,
     // ) -> tuple[UInt64, UInt64]:
     proto 6 2
-    // smart_contracts/common.py:333
+    // smart_contracts/common.py:342
     // assert amount > 0, "amount must be non-zero"
     frame_dig -6
     assert // amount must be non-zero
-    // smart_contracts/common.py:334
+    // smart_contracts/common.py:343
     // assert amount <= per_tx_cap, "per-transaction cap exceeded"
     frame_dig -6
     frame_dig -5
     <=
     assert // per-transaction cap exceeded
-    // smart_contracts/common.py:337
-    // if Global.round >= start + epoch_length:
-    global Round
-    frame_dig -2
+    // smart_contracts/common.py:344
+    // assert epoch_length > 0, "epoch_length required"
     frame_dig -3
-    +
+    assert // epoch_length required
+    // smart_contracts/common.py:346
+    // now = Global.round
+    global Round
+    // smart_contracts/common.py:350
+    // if current_used == 0:
+    frame_dig -1
+    bnz apply_rate_limit_after_if_else@2
+    // smart_contracts/common.py:352
+    // assert amount <= epoch_cap, "epoch rate limit exceeded"
+    frame_dig -6
+    frame_dig -4
+    <=
+    assert // epoch rate limit exceeded
+    // smart_contracts/common.py:353
+    // return last_round, amount
+    frame_dig -6
+    retsub
+
+apply_rate_limit_after_if_else@2:
+    // smart_contracts/common.py:355
+    // assert now >= last_round, "round moved backwards"
+    dupn 2
+    frame_dig -2
     >=
-    bnz apply_rate_limit_if_body@1
+    assert // round moved backwards
+    // smart_contracts/common.py:356
+    // elapsed = now - last_round
+    frame_dig -2
+    -
+    dup
+    // smart_contracts/common.py:357
+    // if elapsed >= epoch_length:
+    frame_dig -3
+    >=
+    bz apply_rate_limit_after_if_else@4
+    pop
+    // smart_contracts/common.py:359
+    // assert amount <= epoch_cap, "epoch rate limit exceeded"
+    frame_dig -6
+    frame_dig -4
+    <=
+    assert // epoch rate limit exceeded
+    // smart_contracts/common.py:360
+    // return last_round, amount
+    frame_dig -6
+    retsub
+
+apply_rate_limit_after_if_else@4:
+    // smart_contracts/common.py:362
+    // if elapsed > 0:
+    dup
+    bnz apply_rate_limit_if_body@5
+    popn 2
     frame_dig -2
     frame_dig -1
 
-apply_rate_limit_after_if_else@2:
+apply_rate_limit_after_if_else@11:
     // smart_contracts/common.py:115
     // result = a + b
     dup
@@ -659,24 +708,65 @@ apply_rate_limit_after_if_else@2:
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/common.py:341
-    // assert outflow <= epoch_cap, "epoch rate limit exceeded"
+    // smart_contracts/common.py:378
+    // assert new_used <= epoch_cap, "epoch rate limit exceeded"
     dup
     frame_dig -4
     <=
     assert // epoch rate limit exceeded
-    // smart_contracts/common.py:342
-    // return start, outflow
+    // smart_contracts/common.py:379
+    // return last_round, new_used
     retsub
 
-apply_rate_limit_if_body@1:
-    // smart_contracts/common.py:338
-    // start = Global.round
-    global Round
-    // smart_contracts/common.py:339
-    // outflow = UInt64(0)
+apply_rate_limit_if_body@5:
+    // smart_contracts/common.py:363
+    // high, low = op.mulw(elapsed, epoch_cap)
+    frame_dig -4
+    mulw
+    // smart_contracts/common.py:365
+    // high, low, UInt64(0), epoch_length
     intc_0 // 0
-    b apply_rate_limit_after_if_else@2
+    // smart_contracts/common.py:364-366
+    // quot_high, quot_low, _rem_high, _rem_low = op.divmodw(
+    //     high, low, UInt64(0), epoch_length
+    // )
+    frame_dig -3
+    divmodw
+    popn 2
+    dup
+    uncover 2
+    // smart_contracts/common.py:367
+    // assert quot_high == 0, "refill quotient overflow"
+    !
+    assert // refill quotient overflow
+    // smart_contracts/common.py:369
+    // if refilled >= current_used:
+    frame_dig -1
+    >=
+    bz apply_rate_limit_else_body@7
+    pop
+    // smart_contracts/common.py:370
+    // current_used = UInt64(0)
+    intc_0 // 0
+    b apply_rate_limit_after_if_else@11
+
+apply_rate_limit_else_body@7:
+    // smart_contracts/common.py:372
+    // elif refilled > 0:
+    dup
+    bnz apply_rate_limit_if_body@8
+    popn 2
+    frame_dig -2
+    frame_dig -1
+    b apply_rate_limit_after_if_else@11
+
+apply_rate_limit_if_body@8:
+    // smart_contracts/common.py:373
+    // current_used = current_used - refilled
+    frame_dig -1
+    swap
+    -
+    b apply_rate_limit_after_if_else@11
 
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.create[routing]() -> void:
@@ -1069,7 +1159,7 @@ bootstrap:
     bytec_2 // "guardian_count"
     dig 1
     app_global_put
-    // smart_contracts/common.py:347
+    // smart_contracts/common.py:384
     // return (count * 2 + 2) // 3
     intc_2 // 2
     *
@@ -3558,7 +3648,7 @@ execute_rotation_after_if_else@3:
     bytec_2 // "guardian_count"
     dig 1
     app_global_put
-    // smart_contracts/common.py:347
+    // smart_contracts/common.py:384
     // return (count * 2 + 2) // 3
     intc_2 // 2
     *

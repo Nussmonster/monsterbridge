@@ -105,8 +105,17 @@ def _ensure_account(client, dispenser_sk: str, addr: str, amount: int = 20_000_0
     fund(client, dispenser_sk, addr, amount)
 
 
-@pytest.fixture
-def env(client, voi_client, dispenser, voi_dispenser):
+def _deploy_env(
+    client,
+    voi_client,
+    dispenser,
+    voi_dispenser,
+    *,
+    per_tx_cap: int = PER_TX_CAP,
+    epoch_cap: int = EPOCH_CAP,
+    epoch_length: int = EPOCH_LENGTH,
+    user_usdc: int = 10_000_000,
+):
     algo_gh = genesis_hash(client)
     voi_gh = genesis_hash(voi_client)
     assert algo_gh != voi_gh
@@ -122,7 +131,7 @@ def env(client, voi_client, dispenser, voi_dispenser):
     # The deployer plays Circle: it can freeze and claw back this USDC.
     usdc = create_usdc(client, deployer_sk, freeze=deployer_addr, clawback=deployer_addr)
     opt_in(client, user_sk, usdc)
-    transfer_asset(client, deployer_sk, user_addr, usdc, 10_000_000)
+    transfer_asset(client, deployer_sk, user_addr, usdc, user_usdc)
 
     vault = deploy_app(
         client,
@@ -130,7 +139,17 @@ def env(client, voi_client, dispenser, voi_dispenser):
         "AlgorandUsdcVault",
         VAULT_SCHEMA_INTS,
         SCHEMA_BYTES,
-        _create_args(VAULT_CREATE, usdc, algo_gh, voi_gh, pauser_addr, recovery_addr),
+        _create_args(
+            VAULT_CREATE,
+            usdc,
+            algo_gh,
+            voi_gh,
+            pauser_addr,
+            recovery_addr,
+            per_tx_cap=per_tx_cap,
+            epoch_cap=epoch_cap,
+            epoch_length=epoch_length,
+        ),
     )
     voi = deploy_app(
         voi_client,
@@ -138,7 +157,17 @@ def env(client, voi_client, dispenser, voi_dispenser):
         "VoiUsdcBridge",
         VOI_SCHEMA_INTS,
         SCHEMA_BYTES,
-        _create_args(VOI_CREATE, usdc, voi_gh, algo_gh, pauser_addr, recovery_addr),
+        _create_args(
+            VOI_CREATE,
+            usdc,
+            voi_gh,
+            algo_gh,
+            pauser_addr,
+            recovery_addr,
+            per_tx_cap=per_tx_cap,
+            epoch_cap=epoch_cap,
+            epoch_length=epoch_length,
+        ),
     )
     fund(client, dispenser["sk"], vault.address, 5_000_000)
     fund(voi_client, voi_dispenser["sk"], voi.address, 5_000_000)
@@ -189,18 +218,80 @@ def env(client, voi_client, dispenser, voi_dispenser):
         "voi": voi,
         "dispenser_sk": dispenser["sk"],
         "voi_dispenser_sk": voi_dispenser["sk"],
+        "per_tx_cap": per_tx_cap,
+        "epoch_cap": epoch_cap,
+        "epoch_length": epoch_length,
     }
 
 
+@pytest.fixture
+def env(client, voi_client, dispenser, voi_dispenser):
+    return _deploy_env(client, voi_client, dispenser, voi_dispenser)
+
+
 def _create_args(
-    sig: str, usdc: int, local_gh: bytes, peer_gh: bytes, pauser: str, recovery: str = ZERO_ADDRESS
+    sig: str,
+    usdc: int,
+    local_gh: bytes,
+    peer_gh: bytes,
+    pauser: str,
+    recovery: str = ZERO_ADDRESS,
+    *,
+    per_tx_cap: int = PER_TX_CAP,
+    epoch_cap: int = EPOCH_CAP,
+    epoch_length: int = EPOCH_LENGTH,
 ) -> list[bytes]:
     from tests.support import abi_args
 
     return abi_args(
         sig,
-        [usdc, local_gh, peer_gh, pauser, PER_TX_CAP, EPOCH_CAP, EPOCH_LENGTH, TIMELOCK, TRANSFER_TTL, recovery],
+        [usdc, local_gh, peer_gh, pauser, per_tx_cap, epoch_cap, epoch_length, TIMELOCK, TRANSFER_TTL, recovery],
     )
+
+
+def lock_and_mint(env, amount: int) -> int:
+    lock = lock_usdc(env, amount)
+    nonce = decode_uint64_return(lock)
+    mint_locked(env, nonce, amount)
+    return nonce
+
+
+def leaky_refilled(elapsed: int, epoch_cap: int, epoch_length: int) -> int:
+    return (elapsed * epoch_cap) // epoch_length
+
+
+def leaky_available(env, at_round: int) -> int:
+    epoch_cap = env["epoch_cap"]
+    epoch_length = env["epoch_length"]
+    used = env["voi"].global_uint("epoch_outflow")
+    last_round = env["voi"].global_uint("epoch_start")
+    if used == 0:
+        return epoch_cap
+    elapsed = at_round - last_round
+    if elapsed >= epoch_length:
+        return epoch_cap
+    refilled = leaky_refilled(elapsed, epoch_cap, epoch_length)
+    remaining_used = 0 if refilled >= used else used - refilled
+    return epoch_cap - remaining_used
+
+
+def fill_bucket(env) -> None:
+    """Spend current capacity up to epoch_cap, without consuming later linear refill."""
+    per_tx_cap = env["per_tx_cap"]
+    epoch_cap = env["epoch_cap"]
+    epoch_length = env["epoch_length"]
+    for _ in range(8):
+        used = env["voi"].global_uint("epoch_outflow")
+        last_round = env["voi"].global_uint("epoch_start")
+        next_round = env["voi_client"].status()["last-round"] + 1
+        elapsed = 0 if used == 0 else next_round - last_round
+        if used == epoch_cap and elapsed < epoch_length:
+            break
+        available = leaky_available(env, next_round)
+        if available <= 0:
+            break
+        lock_and_mint(env, min(available, per_tx_cap))
+    assert env["voi"].global_uint("epoch_outflow") == epoch_cap
 
 
 def lock_usdc(env, amount: int, recipient: str | None = None, **axfer_kwargs):
@@ -589,14 +680,15 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
     lock2 = lock_usdc(env, PER_TX_CAP)
     nonce2 = decode_uint64_return(lock2)
     mint_locked(env, nonce2, PER_TX_CAP)
-    lock3 = lock_usdc(env, 1)
+    # After a full bucket, a second per-tx spend still exceeds linearly refilled capacity.
+    lock3 = lock_usdc(env, PER_TX_CAP)
     nonce3 = decode_uint64_return(lock3)
-    expect_fail(lambda: mint_locked(env, nonce3, 1), "epoch rate limit")
+    expect_fail(lambda: mint_locked(env, nonce3, PER_TX_CAP), "epoch rate limit")
 
     call_app(client, env["pauser_sk"], env["vault"], "pause()void", [])
     call_app(voi_client, env["pauser_sk"], env["voi"], "pause()void", [])
     expect_fail(lambda: lock_usdc(env, 10), "paused")
-    expect_fail(lambda: mint_locked(env, nonce3, 1), "paused")
+    expect_fail(lambda: mint_locked(env, nonce3, PER_TX_CAP), "paused")
     call_app(client, env["pauser_sk"], env["vault"], "propose_unpause()void", [])
     ready = env["vault"].global_uint("unpause_ready_round")
     idx, sigs = sign_admin(
@@ -651,8 +743,9 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
     assert env["vault"].global_uint("paused") == 0
     assert env["voi"].global_uint("paused") == 0
 
+    # After at least epoch_length rounds the leaky bucket is empty again.
     advance_rounds(voi_client, env["user_sk"], EPOCH_LENGTH + 1)
-    mint_locked(env, nonce3, 1)
+    mint_locked(env, nonce3, PER_TX_CAP)
 
     new_guardians = make_guardians(3)
     propose_rotation(env, env["vault"], client, new_guardians)
@@ -1224,3 +1317,103 @@ def test_receiver_not_opted_in_mint_fails(env):
     expect_fail(lambda: mint_locked(env, nonce, amount, recipient=stranger))
     _ = stranger_sk
     mint_locked(env, nonce, amount)
+
+
+def test_f03_leaky_bucket_boundary_burst_rejected(env):
+    """A full epoch_cap spend cannot be repeated after only a partial wait."""
+    voi_client = env["voi_client"]
+    fill_bucket(env)
+    last_round = env["voi"].global_uint("epoch_start")
+
+    advance_rounds(voi_client, env["user_sk"], 8)
+    elapsed_now = voi_client.status()["last-round"] - last_round
+    assert 0 < elapsed_now < EPOCH_LENGTH
+    # Even with a couple of extra rounds for the upcoming mint, refill stays below per_tx_cap.
+    assert leaky_refilled(elapsed_now + 3, EPOCH_CAP, EPOCH_LENGTH) < PER_TX_CAP
+
+    burst = lock_usdc(env, PER_TX_CAP)
+    burst_nonce = decode_uint64_return(burst)
+    expect_fail(lambda: mint_locked(env, burst_nonce, PER_TX_CAP), "epoch rate limit")
+    assert env["voi"].global_uint("epoch_outflow") == EPOCH_CAP
+    assert env["voi"].global_uint("epoch_start") == last_round
+
+    # Only the linearly refilled amount is spendable.
+    probe_round = voi_client.status()["last-round"] + 1
+    elapsed = probe_round - last_round
+    assert 0 < elapsed < EPOCH_LENGTH
+    allowed = leaky_refilled(elapsed, EPOCH_CAP, EPOCH_LENGTH)
+    assert 0 < allowed < EPOCH_CAP
+
+    over = lock_usdc(env, allowed + 1)
+    over_nonce = decode_uint64_return(over)
+    expect_fail(lambda: mint_locked(env, over_nonce, allowed + 1), "epoch rate limit")
+
+    permitted = lock_usdc(env, allowed)
+    permitted_nonce = decode_uint64_return(permitted)
+    confirmed = mint_locked(env, permitted_nonce, allowed)
+    confirmed_round = confirmed["confirmed-round"]
+    actual_elapsed = confirmed_round - last_round
+    actual_allowed = leaky_refilled(actual_elapsed, EPOCH_CAP, EPOCH_LENGTH)
+    # If the confirmed round drifted, the minted amount must still be within the true refill.
+    assert allowed <= actual_allowed
+    assert env["voi"].global_uint("epoch_outflow") == EPOCH_CAP - actual_allowed + allowed
+
+    next_round = voi_client.status()["last-round"] + 1
+    remaining = leaky_available(env, next_round)
+    blocked = remaining + 1
+    extra = lock_usdc(env, blocked)
+    extra_nonce = decode_uint64_return(extra)
+    expect_fail(lambda: mint_locked(env, extra_nonce, blocked), "epoch rate limit")
+
+
+def test_f03_leaky_bucket_full_refill_after_epoch_length(env):
+    fill_bucket(env)
+    last_round = env["voi"].global_uint("epoch_start")
+
+    advance_rounds(env["voi_client"], env["user_sk"], EPOCH_LENGTH)
+    elapsed = env["voi_client"].status()["last-round"] - last_round
+    assert elapsed >= EPOCH_LENGTH
+    # After a full epoch_length wait the bucket is empty, so epoch_cap can be spent again.
+    fill_bucket(env)
+    assert env["voi"].global_uint("epoch_outflow") == EPOCH_CAP
+
+    next_round = env["voi_client"].status()["last-round"] + 1
+    blocked = leaky_available(env, next_round) + 1
+    extra = lock_usdc(env, blocked)
+    extra_nonce = decode_uint64_return(extra)
+    expect_fail(lambda: mint_locked(env, extra_nonce, blocked), "epoch rate limit")
+
+
+def test_f03_leaky_bucket_wide_math_does_not_overflow_uint64(
+    client, voi_client, dispenser, voi_dispenser
+):
+    wide_epoch_cap = 10**18
+    elapsed_target = 20
+    assert elapsed_target * wide_epoch_cap > 2**64 - 1
+    env = _deploy_env(
+        client,
+        voi_client,
+        dispenser,
+        voi_dispenser,
+        per_tx_cap=PER_TX_CAP,
+        epoch_cap=wide_epoch_cap,
+        epoch_length=EPOCH_LENGTH,
+    )
+    amount = 50_000
+    lock_and_mint(env, amount)
+    last_round = env["voi"].global_uint("epoch_start")
+    assert env["voi"].global_uint("epoch_outflow") == amount
+
+    advance_rounds(env["voi_client"], env["user_sk"], elapsed_target)
+    now = env["voi_client"].status()["last-round"]
+    elapsed = now - last_round
+    assert 0 < elapsed < EPOCH_LENGTH
+    assert elapsed * wide_epoch_cap > 2**64 - 1
+
+    # A naive uint64 multiply would panic here; wide mulw/divmodw must refill cleanly.
+    lock_and_mint(env, amount)
+    used = env["voi"].global_uint("epoch_outflow")
+    refilled = leaky_refilled(elapsed + 1, wide_epoch_cap, EPOCH_LENGTH)
+    # elapsed+1 is a lower bound on the mint round; refill dwarfs the small used amount.
+    assert refilled >= amount
+    assert used == amount

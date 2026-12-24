@@ -330,16 +330,53 @@ def apply_rate_limit(
     epoch_start: UInt64,
     epoch_outflow: UInt64,
 ) -> tuple[UInt64, UInt64]:
+    """Rolling leaky bucket with linear refill.
+
+    Reuses the existing `epoch_start` / `epoch_outflow` slots as last accounted
+    round and used capacity. Refill is `floor(elapsed * epoch_cap / epoch_length)`
+    computed with 128-bit `mulw`/`divmodw` so a large `epoch_cap` cannot overflow
+    uint64. Rounding never grants extra capacity: leftover fractional refill is
+    discarded when `last_round` advances, and `last_round` is left unchanged when
+    the floored refill is still zero.
+    """
     assert amount > 0, "amount must be non-zero"
     assert amount <= per_tx_cap, "per-transaction cap exceeded"
-    start = epoch_start
-    outflow = epoch_outflow
-    if Global.round >= start + epoch_length:
-        start = Global.round
-        outflow = UInt64(0)
-    outflow = checked_add(outflow, amount)
-    assert outflow <= epoch_cap, "epoch rate limit exceeded"
-    return start, outflow
+    assert epoch_length > 0, "epoch_length required"
+
+    now = Global.round
+    last_round = epoch_start
+    current_used = epoch_outflow
+
+    if current_used == 0:
+        last_round = now
+        assert amount <= epoch_cap, "epoch rate limit exceeded"
+        return last_round, amount
+
+    assert now >= last_round, "round moved backwards"
+    elapsed = now - last_round
+    if elapsed >= epoch_length:
+        last_round = now
+        assert amount <= epoch_cap, "epoch rate limit exceeded"
+        return last_round, amount
+
+    if elapsed > 0:
+        high, low = op.mulw(elapsed, epoch_cap)
+        quot_high, quot_low, _rem_high, _rem_low = op.divmodw(
+            high, low, UInt64(0), epoch_length
+        )
+        assert quot_high == 0, "refill quotient overflow"
+        refilled = quot_low
+        if refilled >= current_used:
+            current_used = UInt64(0)
+            last_round = now
+        elif refilled > 0:
+            current_used = current_used - refilled
+            last_round = now
+        # refilled == 0: keep last_round so rapid small waits still accumulate.
+
+    new_used = checked_add(current_used, amount)
+    assert new_used <= epoch_cap, "epoch rate limit exceeded"
+    return last_round, new_used
 
 
 @subroutine

@@ -37,7 +37,7 @@ Both directions bind the Algorand USDC asset id in the signed payload.
 - Lock, mint, burn, release, bootstrap, rotation propose, and rotation execute require an exact atomic group.
 - Transfer, claim, and rotation box minimum balance is paid by the caller. A refund returns the transfer box balance. Bootstrap MBR includes the application base minimum balance.
 - Vault solvency is `USDC balance >= total_locked`. Bridged solvency is `circulating bUSDC <= total_minted`. Unsolicited ASA donations cannot brick mint, burn, lock, or release.
-- Per-transaction cap is enforced on lock, burn, mint, and release. A rolling epoch cap applies to mint and release.
+- Per-transaction cap is enforced on lock, burn, mint, and release. Mint, release, and refund also pass through a rolling leaky-bucket limiter: used capacity refills linearly as `floor(elapsed_rounds * epoch_cap / epoch_length)`, computed with AVM 128-bit `mulw`/`divmodw` so large caps cannot overflow `uint64`. The limiter reuses the existing `epoch_start` and `epoch_outflow` slots as last accounted round and used capacity. A full `epoch_cap` spend cannot be repeated until capacity has actually refilled; after at least `epoch_length` rounds the bucket is empty again.
 - Rotation, unpause, and pauser recovery require `bootstrapped == 1`. `MSG_ROTATE` binds `rotation_nonce` and `expiry_round`. Cancel and execute both advance `rotation_nonce`. `MSG_CANCEL_ROTATE` binds `rotation_nonce`, `pending_ready_round`, and `sha512_256(pending_guardians)`.
 - Guardian rotation increments `guardian_epoch`, which is bound into transfer and admin digests so in-flight attestations from a retired set cannot be replayed.
 - The pauser can pause immediately. Unpause requires a proposal, a timelock, and a guardian supermajority. If the pauser is lost or hostile, a guardian supermajority can propose unpause, and a guardian quorum can rotate the pauser.
@@ -78,7 +78,7 @@ export GOAL_BIN="$(command -v goal)"
 pytest tests -ra
 ```
 
-The suite covers end-to-end on-ramp and off-ramp, replay rejection, duplicate guardian indices, wrong genesis or app id, expiry, tampered recipient or amount, below-threshold signatures, rekey and close fields, group size, zero amount, rate limits, pause and unpause, guardian rotation, supply accounting, adversarial regressions for the remediated audit findings, and the operational cases in `tests/test_operations.py`. The HSM test needs SoftHSM and `requirements-guardian.txt`, and is skipped without them.
+The suite covers end-to-end on-ramp and off-ramp, replay rejection, duplicate guardian indices, wrong genesis or app id, expiry, tampered recipient or amount, below-threshold signatures, rekey and close fields, group size, zero amount, leaky-bucket rate limits, pause and unpause, guardian rotation, supply accounting, adversarial regressions for the remediated audit findings, and the operational cases in `tests/test_operations.py`. The HSM test needs SoftHSM and `requirements-guardian.txt`, and is skipped without them.
 
 ## Deployment outline
 
