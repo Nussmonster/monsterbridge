@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "sources": [
+    "../smart_contracts/algorand_usdc_vault.py"
+  ],
+  "mappings": ";AA0EQ",
+  "op_pc_offset": 0,
+  "pc_events": {
+    "1": {
+      "subroutine": "smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.clear_state_program",
+      "params": {},
+      "block": "main",
+      "stack_in": [],
+      "op": "err",
+      "defined_out": []
+    }
+  }
+}

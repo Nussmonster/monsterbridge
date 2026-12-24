@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+bridge_lib/__pycache__/
+tests/__pycache__/
+smart_contracts/__pycache__/
+smart_contracts/artifacts/
+
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+/tmp/

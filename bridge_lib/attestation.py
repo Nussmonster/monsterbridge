@@ -1,0 +1,126 @@
+"""Canonical encoding and M-of-N Ed25519 attestations.
+
+The byte layout must match `smart_contracts/common.py` exactly.
+Guardians sign the 32-byte SHA-512/256 digest of the canonical payload.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from typing import Iterable, Sequence
+
+from algosdk import encoding
+from nacl.signing import SigningKey
+
+PROTOCOL_TAG = b"VOIUSDCBR1"
+PROTOCOL_VERSION = 1
+MSG_TRANSFER = 1
+MSG_UNPAUSE = 2
+MSG_ROTATE = 3
+MSG_CANCEL_ROTATE = 4
+
+
+def _u64(value: int) -> bytes:
+    if value < 0 or value > 2**64 - 1:
+        raise ValueError("uint64 out of range")
+    return value.to_bytes(8, "big")
+
+
+def address_bytes(address: str) -> bytes:
+    raw = encoding.decode_address(address)
+    if len(raw) != 32:
+        raise ValueError("address must decode to 32 bytes")
+    return raw
+
+
+def encode_transfer(
+    *,
+    src_chain: bytes,
+    dst_chain: bytes,
+    src_app: int,
+    dst_app: int,
+    nonce: int,
+    asset_id: int,
+    recipient: str,
+    amount: int,
+    expiry_round: int,
+) -> bytes:
+    if len(src_chain) != 32 or len(dst_chain) != 32:
+        raise ValueError("genesis hashes must be 32 bytes")
+    payload = (
+        PROTOCOL_TAG
+        + bytes([PROTOCOL_VERSION])
+        + src_chain
+        + dst_chain
+        + _u64(src_app)
+        + _u64(dst_app)
+        + _u64(nonce)
+        + _u64(asset_id)
+        + address_bytes(recipient)
+        + _u64(amount)
+        + _u64(expiry_round)
+    )
+    if len(payload) != 10 + 1 + 32 + 32 + 8 * 6 + 32:
+        raise RuntimeError("canonical payload length mismatch")
+    return payload
+
+
+def sha512_256(data: bytes) -> bytes:
+    return hashlib.new("sha512_256", data).digest()
+
+
+def transfer_digest(**kwargs: object) -> bytes:
+    return sha512_256(encode_transfer(**kwargs))  # type: ignore[arg-type]
+
+
+def admin_digest(
+    *,
+    action: int,
+    genesis_hash: bytes,
+    app_id: int,
+    extra: bytes,
+) -> bytes:
+    if len(genesis_hash) != 32:
+        raise ValueError("genesis hash must be 32 bytes")
+    return sha512_256(
+        PROTOCOL_TAG + bytes([PROTOCOL_VERSION]) + _u64(action) + genesis_hash + _u64(app_id) + extra
+    )
+
+
+def sign_digest(signing_key: SigningKey, digest: bytes) -> bytes:
+    if len(digest) != 32:
+        raise ValueError("digest must be 32 bytes")
+    return signing_key.sign(digest).signature
+
+
+def attest(
+    digest: bytes,
+    guardians: Sequence[tuple[int, SigningKey]],
+) -> tuple[bytes, bytes]:
+    """Return (indices, signatures) with strictly ascending guardian indices."""
+    ordered = sorted(guardians, key=lambda item: item[0])
+    indices = bytearray()
+    signatures = bytearray()
+    prev = -1
+    for index, key in ordered:
+        if index <= prev:
+            raise ValueError("guardian indices must be strictly ascending and unique")
+        if index < 0 or index > 255:
+            raise ValueError("guardian index out of range")
+        indices.append(index)
+        signatures.extend(sign_digest(key, digest))
+        prev = index
+    return bytes(indices), bytes(signatures)
+
+
+def guardian_public_key_bytes(signing_key: SigningKey) -> bytes:
+    return bytes(signing_key.verify_key)
+
+
+def concat_guardian_keys(keys: Iterable[bytes]) -> bytes:
+    out = bytearray()
+    for key in keys:
+        if len(key) != 32:
+            raise ValueError("guardian public key must be 32 bytes")
+        out.extend(key)
+    return bytes(out)

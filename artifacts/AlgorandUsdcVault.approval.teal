@@ -1,0 +1,2457 @@
+#pragma version 11
+#pragma typetrack false
+
+// algopy.arc4.ARC4Contract.approval_program() -> uint64:
+main:
+    intcblock 0 1 2 32 20000
+    bytecblock "threshold" "usdc_asset_id" "peer_app_id" "guardian_count" "total_locked" "paused" "pending_ready_round" "unpause_threshold" 0x50 "pending_threshold" "pending_count" "unpause_ready_round" "bootstrapped" 0x47 0x151f7c75 "deployer" "pauser" "local_genesis" "outbound_nonce" "epoch_start" "timelock_rounds" "peer_genesis" "per_tx_cap" "epoch_cap" "epoch_length" "epoch_outflow" 0x068101 0x564f495553444342523101
+    txn ApplicationID
+    bnz main_after_if_else@2
+    // smart_contracts/algorand_usdc_vault.py:48
+    // self.deployer = Global.zero_address
+    bytec 15 // "deployer"
+    global ZeroAddress
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:49
+    // self.pauser = Global.zero_address
+    bytec 16 // "pauser"
+    global ZeroAddress
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:50
+    // self.usdc_asset_id = UInt64(0)
+    bytec_1 // "usdc_asset_id"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:51
+    // self.peer_app_id = UInt64(0)
+    bytec_2 // "peer_app_id"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:52
+    // self.local_genesis = Bytes(b"")
+    bytec 17 // "local_genesis"
+    pushbytes 0x
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:53
+    // self.peer_genesis = Bytes(b"")
+    bytec 21 // "peer_genesis"
+    pushbytes 0x
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:54
+    // self.threshold = UInt64(0)
+    bytec_0 // "threshold"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:55
+    // self.guardian_count = UInt64(0)
+    bytec_3 // "guardian_count"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:56
+    // self.unpause_threshold = UInt64(0)
+    bytec 7 // "unpause_threshold"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:57
+    // self.total_locked = UInt64(0)
+    bytec 4 // "total_locked"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:58
+    // self.outbound_nonce = UInt64(0)
+    bytec 18 // "outbound_nonce"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:59
+    // self.paused = UInt64(0)
+    bytec 5 // "paused"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:60
+    // self.per_tx_cap = UInt64(0)
+    bytec 22 // "per_tx_cap"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:61
+    // self.epoch_cap = UInt64(0)
+    bytec 23 // "epoch_cap"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:62
+    // self.epoch_length = UInt64(0)
+    bytec 24 // "epoch_length"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:63
+    // self.epoch_start = UInt64(0)
+    bytec 19 // "epoch_start"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:64
+    // self.epoch_outflow = UInt64(0)
+    bytec 25 // "epoch_outflow"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:65
+    // self.timelock_rounds = UInt64(0)
+    bytec 20 // "timelock_rounds"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:66
+    // self.pending_ready_round = UInt64(0)
+    bytec 6 // "pending_ready_round"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:67
+    // self.pending_threshold = UInt64(0)
+    bytec 9 // "pending_threshold"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:68
+    // self.pending_count = UInt64(0)
+    bytec 10 // "pending_count"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:69
+    // self.unpause_ready_round = UInt64(0)
+    bytec 11 // "unpause_ready_round"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:70
+    // self.bootstrapped = UInt64(0)
+    bytec 12 // "bootstrapped"
+    intc_0 // 0
+    app_global_put
+
+main_after_if_else@2:
+    // smart_contracts/algorand_usdc_vault.py:46
+    // class AlgorandUsdcVault(ARC4Contract):
+    txn OnCompletion
+    !
+    assert
+    txn ApplicationID
+    bz main_create_NoOp@20
+    pushbytess 0xe4a13ff3 0xa097aa19 0x64d95c11 0x49f269e7 0x0178f94b 0x13936367 0xba62d386 0x7e426d17 0x4f9d24fa 0xe284dd8a 0xf196c655 0x8bf73bcb 0xd40faadf 0x27a267f1 // method "bootstrap(pay,uint64,byte[],uint64)void", method "set_peer_app(uint64)void", method "lock(axfer,address)uint64", method "release(pay,uint64,uint64,address,uint64,uint64,byte[],byte[])void", method "pause()void", method "propose_unpause()void", method "execute_unpause(byte[],byte[])void", method "propose_rotation(byte[],uint64,byte[],byte[])void", method "execute_rotation(pay)void", method "cancel_rotation(byte[],byte[])void", method "get_total_locked()uint64", method "get_outbound_nonce()uint64", method "get_paused()uint64", method "get_peer_app_id()uint64"
+    txna ApplicationArgs 0
+    match bootstrap set_peer_app lock release pause propose_unpause execute_unpause propose_rotation execute_rotation cancel_rotation get_total_locked get_outbound_nonce get_paused get_peer_app_id
+    err
+
+main_create_NoOp@20:
+    // smart_contracts/algorand_usdc_vault.py:46
+    // class AlgorandUsdcVault(ARC4Contract):
+    pushbytes 0x24d62960 // method "create(uint64,byte[],byte[],address,uint64,uint64,uint64,uint64)void"
+    txna ApplicationArgs 0
+    match create
+    err
+
+
+// _puya_lib.util.ensure_budget(required_budget: uint64, fee_source: uint64) -> void:
+ensure_budget:
+    proto 2 0
+    frame_dig -2
+    pushint 10
+    +
+
+ensure_budget_while_top@1:
+    dup
+    global OpcodeBudget
+    >
+    bz ensure_budget_after_while@6
+    itxn_begin
+    pushint 6 // appl
+    itxn_field TypeEnum
+    pushint 5 // DeleteApplication
+    itxn_field OnCompletion
+    bytec 26 // 0x068101
+    itxn_field ApprovalProgram
+    bytec 26 // 0x068101
+    itxn_field ClearStateProgram
+    frame_dig -1
+    switch ensure_budget_switch_case_0@3 ensure_budget_switch_case_1@4
+
+ensure_budget_switch_case_next@5:
+    itxn_submit
+    b ensure_budget_while_top@1
+
+ensure_budget_switch_case_1@4:
+    global MinTxnFee
+    itxn_field Fee
+    b ensure_budget_switch_case_next@5
+
+ensure_budget_switch_case_0@3:
+    intc_0 // 0
+    itxn_field Fee
+    b ensure_budget_switch_case_next@5
+
+ensure_budget_after_while@6:
+    retsub
+
+
+// smart_contracts.common.assert_safe_payment(txn: uint64) -> void:
+assert_safe_payment:
+    // smart_contracts/common.py:43-44
+    // @subroutine
+    // def assert_safe_payment(txn: gtxn.PaymentTransaction) -> None:
+    proto 1 0
+    // smart_contracts/common.py:45
+    // assert txn.type == TransactionType.Payment, "expected payment"
+    frame_dig -1
+    gtxns TypeEnum
+    intc_1 // pay
+    ==
+    assert // expected payment
+    // smart_contracts/common.py:46
+    // assert txn.rekey_to == Global.zero_address, "rekey_to must be zero"
+    frame_dig -1
+    gtxns RekeyTo
+    global ZeroAddress
+    ==
+    assert // rekey_to must be zero
+    // smart_contracts/common.py:47
+    // assert txn.close_remainder_to == Global.zero_address, "close_remainder_to must be zero"
+    frame_dig -1
+    gtxns CloseRemainderTo
+    global ZeroAddress
+    ==
+    assert // close_remainder_to must be zero
+    retsub
+
+
+// smart_contracts.common.assert_safe_app_call() -> void:
+assert_safe_app_call:
+    // smart_contracts/common.py:59
+    // assert Txn.rekey_to == Global.zero_address, "rekey_to must be zero"
+    txn RekeyTo
+    global ZeroAddress
+    ==
+    assert // rekey_to must be zero
+    // smart_contracts/common.py:60
+    // assert Txn.close_remainder_to == Global.zero_address, "close_remainder_to must be zero"
+    txn CloseRemainderTo
+    global ZeroAddress
+    ==
+    assert // close_remainder_to must be zero
+    // smart_contracts/common.py:61
+    // assert Txn.asset_close_to == Global.zero_address, "asset_close_to must be zero"
+    txn AssetCloseTo
+    global ZeroAddress
+    ==
+    assert // asset_close_to must be zero
+    retsub
+
+
+// smart_contracts.common.admin_digest(action: uint64, extra: bytes) -> bytes:
+admin_digest:
+    // smart_contracts/common.py:139-140
+    // @subroutine
+    // def admin_digest(action: UInt64, extra: Bytes) -> Bytes:
+    proto 2 1
+    // smart_contracts/common.py:144
+    // + op.itob(action)
+    frame_dig -2
+    itob
+    // smart_contracts/common.py:142-143
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    bytec 27 // 0x564f495553444342523101
+    // smart_contracts/common.py:142-144
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + op.itob(action)
+    swap
+    concat
+    // smart_contracts/common.py:145
+    // + Global.genesis_hash
+    global GenesisHash
+    // smart_contracts/common.py:142-145
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + op.itob(action)
+    // + Global.genesis_hash
+    concat
+    // smart_contracts/common.py:146
+    // + op.itob(Global.current_application_id.id)
+    global CurrentApplicationID
+    itob
+    // smart_contracts/common.py:142-146
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + op.itob(action)
+    // + Global.genesis_hash
+    // + op.itob(Global.current_application_id.id)
+    concat
+    // smart_contracts/common.py:142-147
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + op.itob(action)
+    // + Global.genesis_hash
+    // + op.itob(Global.current_application_id.id)
+    // + extra
+    frame_dig -1
+    concat
+    // smart_contracts/common.py:141-148
+    // return op.sha512_256(
+    //     Bytes(PROTOCOL_TAG)
+    //     + Bytes(b"\x01")
+    //     + op.itob(action)
+    //     + Global.genesis_hash
+    //     + op.itob(Global.current_application_id.id)
+    //     + extra
+    // )
+    sha512_256
+    retsub
+
+
+// smart_contracts.common.validate_guardian_set(keys: bytes, threshold: uint64) -> uint64:
+validate_guardian_set:
+    // smart_contracts/common.py:172-173
+    // @subroutine
+    // def validate_guardian_set(keys: Bytes, threshold: UInt64) -> UInt64:
+    proto 2 1
+    intc_0 // 0
+    pushbytes ""
+    // smart_contracts/common.py:174
+    // assert keys.length % 32 == 0, "guardian keys must be 32-byte aligned"
+    frame_dig -2
+    len
+    dup
+    intc_3 // 32
+    %
+    !
+    assert // guardian keys must be 32-byte aligned
+    // smart_contracts/common.py:175
+    // count = keys.length // 32
+    intc_3 // 32
+    /
+    dupn 2
+    // smart_contracts/common.py:176
+    // assert count >= MIN_GUARDIANS, "need at least 3 guardians"
+    pushint 3
+    >=
+    assert // need at least 3 guardians
+    // smart_contracts/common.py:177
+    // assert count <= MAX_GUARDIANS, "too many guardians"
+    dup
+    pushint 7
+    <=
+    assert // too many guardians
+    // smart_contracts/common.py:178
+    // assert threshold > count // 2, "threshold must be a strict majority"
+    dup
+    intc_2 // 2
+    /
+    frame_dig -1
+    <
+    assert // threshold must be a strict majority
+    // smart_contracts/common.py:179
+    // assert threshold <= count, "threshold exceeds guardian count"
+    frame_dig -1
+    >=
+    assert // threshold exceeds guardian count
+    // smart_contracts/common.py:181
+    // for i in urange(MAX_GUARDIANS):
+    intc_0 // 0
+
+validate_guardian_set_for_header@1:
+    // smart_contracts/common.py:181
+    // for i in urange(MAX_GUARDIANS):
+    dup
+    pushint 7
+    <
+    bz validate_guardian_set_after_for@12
+    // smart_contracts/common.py:182
+    // if i < count:
+    dup
+    dig 2
+    <
+    bz validate_guardian_set_after_if_else@10
+    // smart_contracts/common.py:183
+    // key_i = op.extract(keys, i * 32, 32)
+    dup
+    intc_3 // 32
+    *
+    frame_dig -2
+    swap
+    intc_3 // 32
+    extract3
+    dup
+    frame_bury 0
+    // smart_contracts/common.py:180
+    // zero = Bytes(b"\x00" * 32)
+    pushbytes 0x0000000000000000000000000000000000000000000000000000000000000000
+    // smart_contracts/common.py:184
+    // assert key_i != zero, "guardian key cannot be zero"
+    !=
+    assert // guardian key cannot be zero
+    // smart_contracts/common.py:185
+    // for j in urange(MAX_GUARDIANS):
+    intc_0 // 0
+    frame_bury 1
+
+validate_guardian_set_for_header@4:
+    // smart_contracts/common.py:185
+    // for j in urange(MAX_GUARDIANS):
+    frame_dig 1
+    pushint 7
+    <
+    bz validate_guardian_set_after_if_else@10
+    // smart_contracts/common.py:186
+    // if j < i:
+    frame_dig 1
+    dig 1
+    <
+    bz validate_guardian_set_after_if_else@7
+    // smart_contracts/common.py:187
+    // assert key_i != op.extract(keys, j * 32, 32), "duplicate guardian key"
+    frame_dig 1
+    intc_3 // 32
+    *
+    frame_dig -2
+    swap
+    intc_3 // 32
+    extract3
+    frame_dig 0
+    !=
+    assert // duplicate guardian key
+
+validate_guardian_set_after_if_else@7:
+    // smart_contracts/common.py:185
+    // for j in urange(MAX_GUARDIANS):
+    frame_dig 1
+    intc_1 // 1
+    +
+    frame_bury 1
+    b validate_guardian_set_for_header@4
+
+validate_guardian_set_after_if_else@10:
+    // smart_contracts/common.py:181
+    // for i in urange(MAX_GUARDIANS):
+    intc_1 // 1
+    +
+    b validate_guardian_set_for_header@1
+
+validate_guardian_set_after_for@12:
+    pop
+    // smart_contracts/common.py:188
+    // return count
+    frame_bury 0
+    retsub
+
+
+// smart_contracts.common.verify_m_of_n(digest: bytes, indices: bytes, signatures: bytes, guardian_count: uint64, required: uint64) -> void:
+verify_m_of_n:
+    // smart_contracts/common.py:191-198
+    // @subroutine
+    // def verify_m_of_n(
+    //     digest: Bytes,
+    //     indices: Bytes,
+    //     signatures: Bytes,
+    //     guardian_count: UInt64,
+    //     required: UInt64,
+    // ) -> None:
+    proto 5 0
+    // smart_contracts/common.py:200
+    // n = indices.length
+    frame_dig -4
+    len
+    dupn 2
+    // smart_contracts/common.py:201
+    // assert n >= required, "below threshold"
+    frame_dig -1
+    >=
+    assert // below threshold
+    // smart_contracts/common.py:202
+    // assert n <= guardian_count, "too many signatures"
+    dup
+    frame_dig -2
+    <=
+    assert // too many signatures
+    // smart_contracts/common.py:203
+    // assert signatures.length == n * 64, "signature length mismatch"
+    frame_dig -3
+    len
+    swap
+    pushint 64
+    *
+    ==
+    assert // signature length mismatch
+    // smart_contracts/common.py:204
+    // prev = UInt64(0)
+    intc_0 // 0
+    swap
+    // smart_contracts/common.py:205
+    // for i in urange(MAX_GUARDIANS):
+    intc_0 // 0
+
+verify_m_of_n_for_header@1:
+    // smart_contracts/common.py:205
+    // for i in urange(MAX_GUARDIANS):
+    dup
+    pushint 7
+    <
+    bz verify_m_of_n_after_for@8
+    // smart_contracts/common.py:206
+    // if i < n:
+    dup
+    dig 2
+    <
+    bz verify_m_of_n_after_if_else@6
+    // smart_contracts/common.py:207
+    // idx = op.getbyte(indices, i)
+    frame_dig -4
+    dig 1
+    dup
+    cover 2
+    getbyte
+    dup
+    cover 2
+    // smart_contracts/common.py:208
+    // assert idx < guardian_count, "guardian index out of range"
+    frame_dig -2
+    <
+    assert // guardian index out of range
+    // smart_contracts/common.py:209
+    // if i > 0:
+    bz verify_m_of_n_after_if_else@5
+    // smart_contracts/common.py:210
+    // assert idx > prev, "guardian indices must be strictly ascending"
+    dup
+    frame_dig 0
+    >
+    assert // guardian indices must be strictly ascending
+
+verify_m_of_n_after_if_else@5:
+    // smart_contracts/common.py:169
+    // return op.Box.extract(Bytes(GUARDIAN_BOX), index * 32, 32)
+    dup
+    intc_3 // 32
+    *
+    bytec 13 // 0x47
+    swap
+    intc_3 // 32
+    box_extract
+    // smart_contracts/common.py:213
+    // sig = op.extract(signatures, i * 64, 64)
+    dig 2
+    pushint 64
+    *
+    frame_dig -3
+    swap
+    pushint 64
+    extract3
+    // smart_contracts/common.py:214
+    // assert op.ed25519verify_bare(digest, sig, pubkey), "invalid guardian signature"
+    frame_dig -5
+    swap
+    uncover 2
+    ed25519verify_bare
+    assert // invalid guardian signature
+    frame_bury 0
+
+verify_m_of_n_after_if_else@6:
+    // smart_contracts/common.py:205
+    // for i in urange(MAX_GUARDIANS):
+    intc_1 // 1
+    +
+    b verify_m_of_n_for_header@1
+
+verify_m_of_n_after_for@8:
+    retsub
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.create[routing]() -> void:
+create:
+    // smart_contracts/algorand_usdc_vault.py:77
+    // @arc4.abimethod(create="require")
+    txna ApplicationArgs 1
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 3
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 4
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    txna ApplicationArgs 5
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 6
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 7
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 8
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // smart_contracts/algorand_usdc_vault.py:89
+    // assert_safe_app_call()
+    callsub assert_safe_app_call
+    // smart_contracts/algorand_usdc_vault.py:90
+    // assert usdc_asset_id > 0, "usdc asset id required"
+    dig 7
+    assert // usdc asset id required
+    // smart_contracts/algorand_usdc_vault.py:91
+    // assert local_genesis.length == 32, "local genesis must be 32 bytes"
+    dig 6
+    len
+    intc_3 // 32
+    ==
+    assert // local genesis must be 32 bytes
+    // smart_contracts/algorand_usdc_vault.py:92
+    // assert peer_genesis.length == 32, "peer genesis must be 32 bytes"
+    dig 5
+    len
+    intc_3 // 32
+    ==
+    assert // peer genesis must be 32 bytes
+    // smart_contracts/common.py:66
+    // assert Global.genesis_hash == expected, "wrong local genesis hash"
+    global GenesisHash
+    dig 7
+    ==
+    assert // wrong local genesis hash
+    // smart_contracts/algorand_usdc_vault.py:94
+    // assert per_tx_cap > 0, "per_tx_cap required"
+    dig 3
+    assert // per_tx_cap required
+    // smart_contracts/algorand_usdc_vault.py:95
+    // assert epoch_cap >= per_tx_cap, "epoch_cap must cover per_tx_cap"
+    dig 2
+    dig 4
+    >=
+    assert // epoch_cap must cover per_tx_cap
+    // smart_contracts/algorand_usdc_vault.py:96
+    // assert epoch_length > 0, "epoch_length required"
+    dig 1
+    assert // epoch_length required
+    // smart_contracts/algorand_usdc_vault.py:97
+    // assert timelock_rounds > 0, "timelock required"
+    dup
+    assert // timelock required
+    // smart_contracts/algorand_usdc_vault.py:98
+    // assert pauser != Global.zero_address, "pauser required"
+    dig 4
+    global ZeroAddress
+    !=
+    assert // pauser required
+    // smart_contracts/algorand_usdc_vault.py:100
+    // self.deployer = Txn.sender
+    bytec 15 // "deployer"
+    txn Sender
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:101
+    // self.pauser = pauser
+    bytec 16 // "pauser"
+    uncover 5
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:102
+    // self.usdc_asset_id = usdc_asset_id
+    bytec_1 // "usdc_asset_id"
+    uncover 7
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:103
+    // self.local_genesis = local_genesis
+    bytec 17 // "local_genesis"
+    uncover 6
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:104
+    // self.peer_genesis = peer_genesis
+    bytec 21 // "peer_genesis"
+    uncover 5
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:105
+    // self.per_tx_cap = per_tx_cap
+    bytec 22 // "per_tx_cap"
+    uncover 4
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:106
+    // self.epoch_cap = epoch_cap
+    bytec 23 // "epoch_cap"
+    uncover 3
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:107
+    // self.epoch_length = epoch_length
+    bytec 24 // "epoch_length"
+    uncover 2
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:108
+    // self.epoch_start = Global.round
+    bytec 19 // "epoch_start"
+    global Round
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:109
+    // self.timelock_rounds = timelock_rounds
+    bytec 20 // "timelock_rounds"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:77
+    // @arc4.abimethod(create="require")
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.bootstrap[routing]() -> void:
+bootstrap:
+    // smart_contracts/algorand_usdc_vault.py:111
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_1 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_1 // pay
+    ==
+    assert // transaction type is pay
+    txna ApplicationArgs 1
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    dup
+    uncover 2
+    txna ApplicationArgs 2
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    dup
+    cover 3
+    txna ApplicationArgs 3
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    dup
+    cover 6
+    // smart_contracts/algorand_usdc_vault.py:119
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:120
+    // ensure_budget(5_000)
+    pushint 5000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/algorand_usdc_vault.py:121
+    // assert Txn.sender == self.deployer, "only deployer"
+    txn Sender
+    intc_0 // 0
+    bytec 15 // "deployer"
+    app_global_get_ex
+    assert // check self.deployer exists
+    ==
+    assert // only deployer
+    // smart_contracts/algorand_usdc_vault.py:122
+    // assert self.bootstrapped == 0, "already bootstrapped"
+    intc_0 // 0
+    bytec 12 // "bootstrapped"
+    app_global_get_ex
+    assert // check self.bootstrapped exists
+    !
+    assert // already bootstrapped
+    // smart_contracts/algorand_usdc_vault.py:123
+    // assert Global.group_size == 2, "bootstrap group size must be 2"
+    global GroupSize
+    intc_2 // 2
+    ==
+    assert // bootstrap group size must be 2
+    // smart_contracts/algorand_usdc_vault.py:124
+    // assert Txn.group_index == 1, "bootstrap must be second"
+    txn GroupIndex
+    intc_1 // 1
+    ==
+    assert // bootstrap must be second
+    // smart_contracts/algorand_usdc_vault.py:125
+    // assert_safe_payment(mbr_payment)
+    dig 2
+    callsub assert_safe_payment
+    // smart_contracts/algorand_usdc_vault.py:126
+    // assert mbr_payment.sender == Txn.sender, "mbr sender"
+    dig 2
+    gtxns Sender
+    txn Sender
+    ==
+    assert // mbr sender
+    // smart_contracts/algorand_usdc_vault.py:127
+    // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
+    dig 2
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // mbr receiver
+    // smart_contracts/algorand_usdc_vault.py:128
+    // count = validate_guardian_set(guardian_keys, threshold)
+    dup2
+    callsub validate_guardian_set
+    // smart_contracts/algorand_usdc_vault.py:129
+    // required_mbr = Global.asset_opt_in_min_balance + 2_500 + 400 * (1 + guardian_keys.length)
+    global AssetOptInMinBalance
+    pushint 2500
+    +
+    uncover 3
+    len
+    intc_1 // 1
+    +
+    pushint 400
+    *
+    +
+    // smart_contracts/algorand_usdc_vault.py:130
+    // assert mbr_payment.amount >= required_mbr, "insufficient bootstrap MBR"
+    uncover 3
+    gtxns Amount
+    <=
+    assert // insufficient bootstrap MBR
+    // smart_contracts/algorand_usdc_vault.py:131
+    // assert usdc.id == self.usdc_asset_id, "wrong usdc asset"
+    intc_0 // 0
+    bytec_1 // "usdc_asset_id"
+    app_global_get_ex
+    assert // check self.usdc_asset_id exists
+    dig 3
+    ==
+    assert // wrong usdc asset
+    // smart_contracts/algorand_usdc_vault.py:132
+    // assert usdc.decimals == USDC_DECIMALS, "usdc must have 6 decimals"
+    uncover 2
+    asset_params_get AssetDecimals
+    assert // asset exists
+    pushint 6
+    ==
+    assert // usdc must have 6 decimals
+    // smart_contracts/algorand_usdc_vault.py:133
+    // self.threshold = threshold
+    bytec_0 // "threshold"
+    dig 2
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:134
+    // self.guardian_count = count
+    bytec_3 // "guardian_count"
+    dig 1
+    app_global_put
+    // smart_contracts/common.py:253
+    // return (count * 2 + 2) // 3
+    intc_2 // 2
+    *
+    intc_2 // 2
+    +
+    pushint 3
+    /
+    // smart_contracts/algorand_usdc_vault.py:135
+    // self.unpause_threshold = ceil_two_thirds(count)
+    bytec 7 // "unpause_threshold"
+    dig 1
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:136
+    // if self.unpause_threshold < threshold:
+    >
+    bz bootstrap_after_if_else@3
+    // smart_contracts/algorand_usdc_vault.py:137
+    // self.unpause_threshold = threshold
+    bytec 7 // "unpause_threshold"
+    dig 3
+    app_global_put
+
+bootstrap_after_if_else@3:
+    // smart_contracts/algorand_usdc_vault.py:138
+    // self.guardians.value = guardian_keys
+    bytec 13 // 0x47
+    box_del
+    pop
+    bytec 13 // 0x47
+    swap
+    box_put
+    // smart_contracts/algorand_usdc_vault.py:139-144
+    // itxn.AssetTransfer(
+    //     xfer_asset=usdc,
+    //     asset_receiver=Global.current_application_address,
+    //     asset_amount=0,
+    //     fee=0,
+    // ).submit()
+    itxn_begin
+    // smart_contracts/algorand_usdc_vault.py:141
+    // asset_receiver=Global.current_application_address,
+    global CurrentApplicationAddress
+    // smart_contracts/algorand_usdc_vault.py:142
+    // asset_amount=0,
+    intc_0 // 0
+    itxn_field AssetAmount
+    itxn_field AssetReceiver
+    itxn_field XferAsset
+    // smart_contracts/algorand_usdc_vault.py:139
+    // itxn.AssetTransfer(
+    pushint 4 // axfer
+    itxn_field TypeEnum
+    // smart_contracts/algorand_usdc_vault.py:143
+    // fee=0,
+    intc_0 // 0
+    itxn_field Fee
+    // smart_contracts/algorand_usdc_vault.py:139-144
+    // itxn.AssetTransfer(
+    //     xfer_asset=usdc,
+    //     asset_receiver=Global.current_application_address,
+    //     asset_amount=0,
+    //     fee=0,
+    // ).submit()
+    itxn_submit
+    // smart_contracts/algorand_usdc_vault.py:145
+    // self.bootstrapped = UInt64(1)
+    bytec 12 // "bootstrapped"
+    intc_1 // 1
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:111
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.set_peer_app[routing]() -> void:
+set_peer_app:
+    // smart_contracts/algorand_usdc_vault.py:147
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    // smart_contracts/algorand_usdc_vault.py:149
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:150
+    // assert Txn.sender == self.deployer, "only deployer"
+    txn Sender
+    intc_0 // 0
+    bytec 15 // "deployer"
+    app_global_get_ex
+    assert // check self.deployer exists
+    ==
+    assert // only deployer
+    // smart_contracts/algorand_usdc_vault.py:151
+    // assert self.peer_app_id == 0, "peer app already set"
+    intc_0 // 0
+    bytec_2 // "peer_app_id"
+    app_global_get_ex
+    assert // check self.peer_app_id exists
+    !
+    assert // peer app already set
+    // smart_contracts/algorand_usdc_vault.py:152
+    // assert peer_app_id > 0, "peer app id required"
+    dup
+    assert // peer app id required
+    // smart_contracts/algorand_usdc_vault.py:153
+    // self.peer_app_id = peer_app_id
+    bytec_2 // "peer_app_id"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:147
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.lock[routing]() -> void:
+lock:
+    // smart_contracts/algorand_usdc_vault.py:155
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_1 // 1
+    -
+    dup
+    gtxns TypeEnum
+    pushint 4 // axfer
+    ==
+    assert // transaction type is axfer
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    // smart_contracts/algorand_usdc_vault.py:161
+    // self._live_preamble()
+    callsub _live_preamble
+    // smart_contracts/algorand_usdc_vault.py:162
+    // assert self.bootstrapped == 1, "not bootstrapped"
+    intc_0 // 0
+    bytec 12 // "bootstrapped"
+    app_global_get_ex
+    assert // check self.bootstrapped exists
+    intc_1 // 1
+    ==
+    assert // not bootstrapped
+    // smart_contracts/algorand_usdc_vault.py:163
+    // assert self.peer_app_id > 0, "peer app not set"
+    intc_0 // 0
+    bytec_2 // "peer_app_id"
+    app_global_get_ex
+    assert // check self.peer_app_id exists
+    assert // peer app not set
+    // smart_contracts/algorand_usdc_vault.py:164
+    // assert Global.group_size == 2, "lock group size must be 2"
+    global GroupSize
+    intc_2 // 2
+    ==
+    assert // lock group size must be 2
+    // smart_contracts/algorand_usdc_vault.py:165
+    // assert Txn.group_index == 1, "lock must be second"
+    txn GroupIndex
+    intc_1 // 1
+    ==
+    assert // lock must be second
+    // smart_contracts/common.py:53
+    // assert txn.rekey_to == Global.zero_address, "rekey_to must be zero"
+    dig 1
+    gtxns RekeyTo
+    global ZeroAddress
+    ==
+    assert // rekey_to must be zero
+    // smart_contracts/common.py:54
+    // assert txn.asset_close_to == Global.zero_address, "asset_close_to must be zero"
+    dig 1
+    gtxns AssetCloseTo
+    global ZeroAddress
+    ==
+    assert // asset_close_to must be zero
+    // smart_contracts/algorand_usdc_vault.py:167
+    // assert deposit.sender == Txn.sender, "deposit sender"
+    dig 1
+    gtxns Sender
+    txn Sender
+    ==
+    assert // deposit sender
+    // smart_contracts/algorand_usdc_vault.py:168
+    // assert deposit.asset_receiver == Global.current_application_address, "deposit receiver"
+    dig 1
+    gtxns AssetReceiver
+    global CurrentApplicationAddress
+    ==
+    assert // deposit receiver
+    // smart_contracts/algorand_usdc_vault.py:169
+    // assert deposit.xfer_asset.id == self.usdc_asset_id, "wrong deposit asset"
+    dig 1
+    gtxns XferAsset
+    intc_0 // 0
+    bytec_1 // "usdc_asset_id"
+    app_global_get_ex
+    assert // check self.usdc_asset_id exists
+    ==
+    assert // wrong deposit asset
+    // smart_contracts/algorand_usdc_vault.py:170
+    // assert deposit.asset_amount > 0, "zero amount"
+    swap
+    gtxns AssetAmount
+    dup
+    assert // zero amount
+    // smart_contracts/algorand_usdc_vault.py:171
+    // assert voi_recipient != Global.zero_address, "zero recipient"
+    dig 1
+    global ZeroAddress
+    !=
+    assert // zero recipient
+    // smart_contracts/algorand_usdc_vault.py:174
+    // self.total_locked = checked_add(self.total_locked, amount)
+    intc_0 // 0
+    bytec 4 // "total_locked"
+    app_global_get_ex
+    assert // check self.total_locked exists
+    // smart_contracts/common.py:71
+    // result = a + b
+    dup
+    dig 2
+    +
+    // smart_contracts/common.py:72
+    // assert result >= a, "uint64 overflow"
+    dup
+    uncover 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/algorand_usdc_vault.py:174
+    // self.total_locked = checked_add(self.total_locked, amount)
+    bytec 4 // "total_locked"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:175
+    // nonce = self.outbound_nonce
+    intc_0 // 0
+    bytec 18 // "outbound_nonce"
+    app_global_get_ex
+    assert // check self.outbound_nonce exists
+    // smart_contracts/common.py:71
+    // result = a + b
+    dup
+    // smart_contracts/algorand_usdc_vault.py:176
+    // self.outbound_nonce = checked_add(self.outbound_nonce, UInt64(1))
+    intc_1 // 1
+    // smart_contracts/common.py:71
+    // result = a + b
+    +
+    // smart_contracts/common.py:72
+    // assert result >= a, "uint64 overflow"
+    dup
+    dig 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/algorand_usdc_vault.py:176
+    // self.outbound_nonce = checked_add(self.outbound_nonce, UInt64(1))
+    bytec 18 // "outbound_nonce"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:177
+    // self._assert_backing()
+    callsub _assert_backing
+    // smart_contracts/algorand_usdc_vault.py:180
+    // op.itob(nonce),
+    itob
+    pushbytes 0x4c4f434b
+    dig 1
+    concat
+    // smart_contracts/algorand_usdc_vault.py:181
+    // voi_recipient.bytes,
+    uncover 3
+    concat
+    // smart_contracts/algorand_usdc_vault.py:182
+    // op.itob(amount),
+    uncover 2
+    itob
+    concat
+    // smart_contracts/algorand_usdc_vault.py:178-183
+    // log(
+    //     b"LOCK",
+    //     op.itob(nonce),
+    //     voi_recipient.bytes,
+    //     op.itob(amount),
+    // )
+    log
+    // smart_contracts/algorand_usdc_vault.py:155
+    // @arc4.abimethod
+    bytec 14 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.release[routing]() -> void:
+release:
+    // smart_contracts/algorand_usdc_vault.py:186
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_1 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_1 // pay
+    ==
+    assert // transaction type is pay
+    txna ApplicationArgs 1
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 3
+    dup
+    cover 4
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    txna ApplicationArgs 4
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    dup
+    cover 5
+    txna ApplicationArgs 5
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 6
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 7
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/algorand_usdc_vault.py:198
+    // self._live_preamble()
+    callsub _live_preamble
+    // smart_contracts/algorand_usdc_vault.py:199
+    // ensure_budget(20_000)
+    intc 4 // 20000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/algorand_usdc_vault.py:200
+    // assert self.bootstrapped == 1, "not bootstrapped"
+    intc_0 // 0
+    bytec 12 // "bootstrapped"
+    app_global_get_ex
+    assert // check self.bootstrapped exists
+    intc_1 // 1
+    ==
+    assert // not bootstrapped
+    // smart_contracts/algorand_usdc_vault.py:201
+    // assert self.peer_app_id > 0, "peer app not set"
+    intc_0 // 0
+    bytec_2 // "peer_app_id"
+    app_global_get_ex
+    assert // check self.peer_app_id exists
+    assert // peer app not set
+    // smart_contracts/algorand_usdc_vault.py:202
+    // assert Global.group_size == 2, "release group size must be 2"
+    global GroupSize
+    intc_2 // 2
+    ==
+    assert // release group size must be 2
+    // smart_contracts/algorand_usdc_vault.py:203
+    // assert Txn.group_index == 1, "release must be second"
+    txn GroupIndex
+    intc_1 // 1
+    ==
+    assert // release must be second
+    // smart_contracts/algorand_usdc_vault.py:204
+    // assert_safe_payment(mbr_payment)
+    dig 7
+    callsub assert_safe_payment
+    // smart_contracts/algorand_usdc_vault.py:205
+    // assert mbr_payment.sender == Txn.sender, "mbr sender"
+    dig 7
+    gtxns Sender
+    txn Sender
+    ==
+    assert // mbr sender
+    // smart_contracts/algorand_usdc_vault.py:206
+    // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
+    dig 7
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // mbr receiver
+    // smart_contracts/algorand_usdc_vault.py:207
+    // assert mbr_payment.amount >= CLAIM_BOX_MBR, "insufficient claim box MBR"
+    uncover 7
+    gtxns Amount
+    pushint 25800
+    >=
+    assert // insufficient claim box MBR
+    // smart_contracts/algorand_usdc_vault.py:208
+    // assert src_app_id == self.peer_app_id, "wrong source app id"
+    intc_0 // 0
+    bytec_2 // "peer_app_id"
+    app_global_get_ex
+    assert // check self.peer_app_id exists
+    dig 7
+    ==
+    assert // wrong source app id
+    // smart_contracts/algorand_usdc_vault.py:209
+    // assert amount > 0, "zero amount"
+    dig 3
+    assert // zero amount
+    // smart_contracts/algorand_usdc_vault.py:210
+    // assert recipient != Global.zero_address, "zero recipient"
+    dig 4
+    global ZeroAddress
+    !=
+    assert // zero recipient
+    // smart_contracts/algorand_usdc_vault.py:211
+    // assert Global.round <= expiry_round, "attestation expired"
+    global Round
+    dig 3
+    <=
+    assert // attestation expired
+    // smart_contracts/algorand_usdc_vault.py:214
+    // self.peer_genesis,
+    intc_0 // 0
+    bytec 21 // "peer_genesis"
+    app_global_get_ex
+    assert // check self.peer_genesis exists
+    // smart_contracts/algorand_usdc_vault.py:215
+    // self.local_genesis,
+    intc_0 // 0
+    bytec 17 // "local_genesis"
+    app_global_get_ex
+    assert // check self.local_genesis exists
+    // smart_contracts/algorand_usdc_vault.py:217
+    // Global.current_application_id.id,
+    global CurrentApplicationID
+    // smart_contracts/algorand_usdc_vault.py:219
+    // self.usdc_asset_id,
+    intc_0 // 0
+    bytec_1 // "usdc_asset_id"
+    app_global_get_ex
+    assert // check self.usdc_asset_id exists
+    // smart_contracts/common.py:95
+    // assert src_chain.length == 32, "src_chain must be 32 bytes"
+    dig 3
+    len
+    intc_3 // 32
+    ==
+    assert // src_chain must be 32 bytes
+    // smart_contracts/common.py:96
+    // assert dst_chain.length == 32, "dst_chain must be 32 bytes"
+    dig 2
+    len
+    intc_3 // 32
+    ==
+    assert // dst_chain must be 32 bytes
+    // smart_contracts/common.py:98-99
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    bytec 27 // 0x564f495553444342523101
+    // smart_contracts/common.py:98-100
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    uncover 4
+    concat
+    // smart_contracts/common.py:98-101
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    uncover 3
+    concat
+    // smart_contracts/common.py:102
+    // + op.itob(src_app)
+    uncover 9
+    itob
+    // smart_contracts/common.py:98-102
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    // + op.itob(src_app)
+    swap
+    dig 1
+    concat
+    // smart_contracts/common.py:103
+    // + op.itob(dst_app)
+    uncover 3
+    itob
+    // smart_contracts/common.py:98-103
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    // + op.itob(src_app)
+    // + op.itob(dst_app)
+    concat
+    // smart_contracts/common.py:104
+    // + op.itob(nonce)
+    uncover 8
+    itob
+    // smart_contracts/common.py:98-104
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    // + op.itob(src_app)
+    // + op.itob(dst_app)
+    // + op.itob(nonce)
+    swap
+    dig 1
+    concat
+    // smart_contracts/common.py:105
+    // + op.itob(asset_id)
+    uncover 3
+    itob
+    // smart_contracts/common.py:98-105
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    // + op.itob(src_app)
+    // + op.itob(dst_app)
+    // + op.itob(nonce)
+    // + op.itob(asset_id)
+    concat
+    // smart_contracts/common.py:98-106
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    // + op.itob(src_app)
+    // + op.itob(dst_app)
+    // + op.itob(nonce)
+    // + op.itob(asset_id)
+    // + recipient.bytes
+    uncover 7
+    concat
+    // smart_contracts/common.py:107
+    // + op.itob(amount)
+    dig 6
+    itob
+    // smart_contracts/common.py:98-107
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    // + op.itob(src_app)
+    // + op.itob(dst_app)
+    // + op.itob(nonce)
+    // + op.itob(asset_id)
+    // + recipient.bytes
+    // + op.itob(amount)
+    concat
+    // smart_contracts/common.py:108
+    // + op.itob(expiry_round)
+    uncover 5
+    itob
+    // smart_contracts/common.py:98-108
+    // Bytes(PROTOCOL_TAG)
+    // + Bytes(b"\x01")
+    // + src_chain
+    // + dst_chain
+    // + op.itob(src_app)
+    // + op.itob(dst_app)
+    // + op.itob(nonce)
+    // + op.itob(asset_id)
+    // + recipient.bytes
+    // + op.itob(amount)
+    // + op.itob(expiry_round)
+    concat
+    // smart_contracts/common.py:124-136
+    // return op.sha512_256(
+    //     encode_transfer(
+    //         src_chain,
+    //         dst_chain,
+    //         src_app,
+    //         dst_app,
+    //         nonce,
+    //         asset_id,
+    //         recipient,
+    //         amount,
+    //         expiry_round,
+    //     )
+    // )
+    sha512_256
+    dup
+    cover 7
+    // smart_contracts/algorand_usdc_vault.py:228
+    // self.guardian_count,
+    intc_0 // 0
+    bytec_3 // "guardian_count"
+    app_global_get_ex
+    assert // check self.guardian_count exists
+    // smart_contracts/algorand_usdc_vault.py:229
+    // self.threshold,
+    intc_0 // 0
+    bytec_0 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    // smart_contracts/algorand_usdc_vault.py:224-230
+    // verify_m_of_n(
+    //     digest,
+    //     guardian_indices,
+    //     signatures,
+    //     self.guardian_count,
+    //     self.threshold,
+    // )
+    dig 2
+    uncover 7
+    uncover 7
+    uncover 4
+    uncover 4
+    callsub verify_m_of_n
+    // smart_contracts/common.py:153
+    // return Bytes(NULLIFIER_PREFIX) + digest
+    pushbytes 0x43
+    swap
+    concat
+    // smart_contracts/common.py:158
+    // return Bytes(NONCE_PREFIX) + op.itob(src_app) + op.itob(nonce)
+    pushbytes 0x4e
+    uncover 3
+    concat
+    uncover 2
+    concat
+    // smart_contracts/common.py:163
+    // _value, exists = op.Box.get(key)
+    dig 1
+    box_len
+    bury 1
+    // smart_contracts/common.py:222
+    // assert not box_exists(nkey), "claim already consumed"
+    !
+    assert // claim already consumed
+    // smart_contracts/common.py:163
+    // _value, exists = op.Box.get(key)
+    dup
+    box_len
+    bury 1
+    // smart_contracts/common.py:223
+    // assert not box_exists(okey), "nonce already consumed"
+    !
+    assert // nonce already consumed
+    // smart_contracts/common.py:224
+    // assert op.Box.create(nkey, 1), "nullifier box create failed"
+    dig 1
+    intc_1 // 1
+    box_create
+    assert // nullifier box create failed
+    // smart_contracts/common.py:225
+    // assert op.Box.create(okey, 1), "nonce box create failed"
+    dup
+    intc_1 // 1
+    box_create
+    assert // nonce box create failed
+    // smart_contracts/common.py:226
+    // op.Box.put(nkey, Bytes(CONSUMED_FLAG))
+    swap
+    pushbytes 0x01
+    box_put
+    // smart_contracts/common.py:227
+    // op.Box.put(okey, Bytes(CONSUMED_FLAG))
+    pushbytes 0x01
+    box_put
+    // smart_contracts/algorand_usdc_vault.py:235
+    // self.per_tx_cap,
+    intc_0 // 0
+    bytec 22 // "per_tx_cap"
+    app_global_get_ex
+    assert // check self.per_tx_cap exists
+    // smart_contracts/algorand_usdc_vault.py:236
+    // self.epoch_cap,
+    intc_0 // 0
+    bytec 23 // "epoch_cap"
+    app_global_get_ex
+    swap
+    cover 3
+    assert // check self.epoch_cap exists
+    // smart_contracts/algorand_usdc_vault.py:237
+    // self.epoch_length,
+    intc_0 // 0
+    bytec 24 // "epoch_length"
+    app_global_get_ex
+    assert // check self.epoch_length exists
+    // smart_contracts/algorand_usdc_vault.py:238
+    // self.epoch_start,
+    intc_0 // 0
+    bytec 19 // "epoch_start"
+    app_global_get_ex
+    swap
+    dup
+    cover 2
+    cover 5
+    assert // check self.epoch_start exists
+    // smart_contracts/algorand_usdc_vault.py:239
+    // self.epoch_outflow,
+    intc_0 // 0
+    bytec 25 // "epoch_outflow"
+    app_global_get_ex
+    swap
+    cover 5
+    assert // check self.epoch_outflow exists
+    // smart_contracts/common.py:240
+    // assert amount <= per_tx_cap, "per-transaction cap exceeded"
+    uncover 3
+    uncover 3
+    <=
+    assert // per-transaction cap exceeded
+    // smart_contracts/common.py:243
+    // if Global.round >= start + epoch_length:
+    global Round
+    swap
+    uncover 2
+    +
+    >=
+    bnz release_if_body@6
+
+release_after_if_else@7:
+    // smart_contracts/common.py:71
+    // result = a + b
+    dup
+    uncover 4
+    dup
+    cover 3
+    +
+    // smart_contracts/common.py:72
+    // assert result >= a, "uint64 overflow"
+    dup
+    uncover 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/common.py:247
+    // assert outflow <= epoch_cap, "epoch rate limit exceeded"
+    dup
+    uncover 4
+    <=
+    assert // epoch rate limit exceeded
+    // smart_contracts/algorand_usdc_vault.py:241
+    // self.epoch_start = start
+    bytec 19 // "epoch_start"
+    uncover 3
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:242
+    // self.epoch_outflow = outflow
+    bytec 25 // "epoch_outflow"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:243
+    // self.total_locked = checked_sub(self.total_locked, amount)
+    intc_0 // 0
+    bytec 4 // "total_locked"
+    app_global_get_ex
+    assert // check self.total_locked exists
+    // smart_contracts/common.py:78
+    // assert a >= b, "uint64 underflow"
+    dup
+    dig 2
+    >=
+    assert // uint64 underflow
+    // smart_contracts/common.py:79
+    // return a - b
+    dig 1
+    -
+    // smart_contracts/algorand_usdc_vault.py:243
+    // self.total_locked = checked_sub(self.total_locked, amount)
+    bytec 4 // "total_locked"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:244-249
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(self.usdc_asset_id),
+    //     asset_receiver=recipient,
+    //     asset_amount=amount,
+    //     fee=0,
+    // ).submit()
+    itxn_begin
+    // smart_contracts/algorand_usdc_vault.py:245
+    // xfer_asset=Asset(self.usdc_asset_id),
+    intc_0 // 0
+    bytec_1 // "usdc_asset_id"
+    app_global_get_ex
+    assert // check self.usdc_asset_id exists
+    swap
+    itxn_field AssetAmount
+    uncover 2
+    itxn_field AssetReceiver
+    itxn_field XferAsset
+    // smart_contracts/algorand_usdc_vault.py:244
+    // itxn.AssetTransfer(
+    pushint 4 // axfer
+    itxn_field TypeEnum
+    // smart_contracts/algorand_usdc_vault.py:248
+    // fee=0,
+    intc_0 // 0
+    itxn_field Fee
+    // smart_contracts/algorand_usdc_vault.py:244-249
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(self.usdc_asset_id),
+    //     asset_receiver=recipient,
+    //     asset_amount=amount,
+    //     fee=0,
+    // ).submit()
+    itxn_submit
+    // smart_contracts/algorand_usdc_vault.py:250
+    // self._assert_backing()
+    callsub _assert_backing
+    // smart_contracts/algorand_usdc_vault.py:251
+    // log(b"RELEASE", digest)
+    pushbytes 0x52454c45415345
+    swap
+    concat
+    log
+    // smart_contracts/algorand_usdc_vault.py:186
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+release_if_body@6:
+    popn 2
+    // smart_contracts/common.py:244
+    // start = Global.round
+    global Round
+    // smart_contracts/common.py:245
+    // outflow = UInt64(0)
+    intc_0 // 0
+    b release_after_if_else@7
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.pause[routing]() -> void:
+pause:
+    // smart_contracts/algorand_usdc_vault.py:255
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:256
+    // assert Txn.sender == self.pauser, "only pauser"
+    txn Sender
+    intc_0 // 0
+    bytec 16 // "pauser"
+    app_global_get_ex
+    assert // check self.pauser exists
+    ==
+    assert // only pauser
+    // smart_contracts/algorand_usdc_vault.py:257
+    // self.paused = UInt64(1)
+    bytec 5 // "paused"
+    intc_1 // 1
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:258
+    // self.unpause_ready_round = UInt64(0)
+    bytec 11 // "unpause_ready_round"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:253
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.propose_unpause[routing]() -> void:
+propose_unpause:
+    // smart_contracts/algorand_usdc_vault.py:262
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:263
+    // assert Txn.sender == self.pauser, "only pauser"
+    txn Sender
+    intc_0 // 0
+    bytec 16 // "pauser"
+    app_global_get_ex
+    assert // check self.pauser exists
+    ==
+    assert // only pauser
+    // smart_contracts/algorand_usdc_vault.py:264
+    // assert self.paused == 1, "not paused"
+    intc_0 // 0
+    bytec 5 // "paused"
+    app_global_get_ex
+    assert // check self.paused exists
+    intc_1 // 1
+    ==
+    assert // not paused
+    // smart_contracts/algorand_usdc_vault.py:265
+    // self.unpause_ready_round = Global.round + self.timelock_rounds
+    global Round
+    intc_0 // 0
+    bytec 20 // "timelock_rounds"
+    app_global_get_ex
+    assert // check self.timelock_rounds exists
+    +
+    bytec 11 // "unpause_ready_round"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:260
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.execute_unpause[routing]() -> void:
+execute_unpause:
+    // smart_contracts/algorand_usdc_vault.py:267
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 2
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/algorand_usdc_vault.py:269
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:270
+    // ensure_budget(20_000)
+    intc 4 // 20000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/algorand_usdc_vault.py:271
+    // assert self.paused == 1, "not paused"
+    intc_0 // 0
+    bytec 5 // "paused"
+    app_global_get_ex
+    assert // check self.paused exists
+    intc_1 // 1
+    ==
+    assert // not paused
+    // smart_contracts/algorand_usdc_vault.py:272
+    // assert self.unpause_ready_round > 0, "unpause not proposed"
+    intc_0 // 0
+    bytec 11 // "unpause_ready_round"
+    app_global_get_ex
+    assert // check self.unpause_ready_round exists
+    dup
+    assert // unpause not proposed
+    // smart_contracts/algorand_usdc_vault.py:273
+    // assert Global.round >= self.unpause_ready_round, "unpause timelock active"
+    global Round
+    dig 1
+    >=
+    assert // unpause timelock active
+    // smart_contracts/algorand_usdc_vault.py:274
+    // digest = admin_digest(UInt64(MSG_UNPAUSE), op.itob(self.unpause_ready_round))
+    itob
+    intc_2 // 2
+    swap
+    callsub admin_digest
+    // smart_contracts/algorand_usdc_vault.py:279
+    // self.guardian_count,
+    intc_0 // 0
+    bytec_3 // "guardian_count"
+    app_global_get_ex
+    assert // check self.guardian_count exists
+    // smart_contracts/algorand_usdc_vault.py:280
+    // self.unpause_threshold,
+    intc_0 // 0
+    bytec 7 // "unpause_threshold"
+    app_global_get_ex
+    assert // check self.unpause_threshold exists
+    // smart_contracts/algorand_usdc_vault.py:275-281
+    // verify_m_of_n(
+    //     digest,
+    //     guardian_indices,
+    //     signatures,
+    //     self.guardian_count,
+    //     self.unpause_threshold,
+    // )
+    uncover 2
+    cover 4
+    callsub verify_m_of_n
+    // smart_contracts/algorand_usdc_vault.py:282
+    // self.paused = UInt64(0)
+    bytec 5 // "paused"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:283
+    // self.unpause_ready_round = UInt64(0)
+    bytec 11 // "unpause_ready_round"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:267
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.propose_rotation[routing]() -> void:
+propose_rotation:
+    // smart_contracts/algorand_usdc_vault.py:285
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 2
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 3
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 4
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/algorand_usdc_vault.py:293
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:294
+    // ensure_budget(20_000)
+    intc 4 // 20000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/algorand_usdc_vault.py:295
+    // assert self.pending_ready_round == 0, "rotation already pending"
+    intc_0 // 0
+    bytec 6 // "pending_ready_round"
+    app_global_get_ex
+    assert // check self.pending_ready_round exists
+    !
+    assert // rotation already pending
+    // smart_contracts/algorand_usdc_vault.py:296
+    // count = validate_guardian_set(new_guardian_keys, new_threshold)
+    dig 3
+    dig 3
+    callsub validate_guardian_set
+    // smart_contracts/algorand_usdc_vault.py:299
+    // new_guardian_keys + op.itob(new_threshold),
+    dig 3
+    itob
+    dig 5
+    swap
+    concat
+    // smart_contracts/algorand_usdc_vault.py:298
+    // UInt64(MSG_ROTATE),
+    pushint 3
+    // smart_contracts/algorand_usdc_vault.py:297-300
+    // digest = admin_digest(
+    //     UInt64(MSG_ROTATE),
+    //     new_guardian_keys + op.itob(new_threshold),
+    // )
+    swap
+    callsub admin_digest
+    // smart_contracts/algorand_usdc_vault.py:305
+    // self.guardian_count,
+    intc_0 // 0
+    bytec_3 // "guardian_count"
+    app_global_get_ex
+    assert // check self.guardian_count exists
+    // smart_contracts/algorand_usdc_vault.py:306
+    // self.threshold,
+    intc_0 // 0
+    bytec_0 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    // smart_contracts/algorand_usdc_vault.py:301-307
+    // verify_m_of_n(
+    //     digest,
+    //     guardian_indices,
+    //     signatures,
+    //     self.guardian_count,
+    //     self.threshold,
+    // )
+    uncover 2
+    uncover 5
+    uncover 5
+    uncover 4
+    uncover 4
+    callsub verify_m_of_n
+    // smart_contracts/algorand_usdc_vault.py:308
+    // self.pending_guardians.value = new_guardian_keys
+    bytec 8 // 0x50
+    box_del
+    pop
+    bytec 8 // 0x50
+    uncover 3
+    box_put
+    // smart_contracts/algorand_usdc_vault.py:309
+    // self.pending_threshold = new_threshold
+    bytec 9 // "pending_threshold"
+    uncover 2
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:310
+    // self.pending_count = count
+    bytec 10 // "pending_count"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:311
+    // self.pending_ready_round = Global.round + self.timelock_rounds
+    global Round
+    intc_0 // 0
+    bytec 20 // "timelock_rounds"
+    app_global_get_ex
+    assert // check self.timelock_rounds exists
+    +
+    bytec 6 // "pending_ready_round"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:285
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.execute_rotation[routing]() -> void:
+execute_rotation:
+    // smart_contracts/algorand_usdc_vault.py:313
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_1 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_1 // pay
+    ==
+    assert // transaction type is pay
+    // smart_contracts/algorand_usdc_vault.py:315
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:316
+    // assert self.pending_ready_round > 0, "no pending rotation"
+    intc_0 // 0
+    bytec 6 // "pending_ready_round"
+    app_global_get_ex
+    assert // check self.pending_ready_round exists
+    dup
+    assert // no pending rotation
+    // smart_contracts/algorand_usdc_vault.py:317
+    // assert Global.round >= self.pending_ready_round, "rotation timelock active"
+    global Round
+    <=
+    assert // rotation timelock active
+    // smart_contracts/algorand_usdc_vault.py:318
+    // assert Global.group_size == 2, "rotation group size must be 2"
+    global GroupSize
+    intc_2 // 2
+    ==
+    assert // rotation group size must be 2
+    // smart_contracts/algorand_usdc_vault.py:319
+    // assert Txn.group_index == 1, "rotation must be second"
+    txn GroupIndex
+    intc_1 // 1
+    ==
+    assert // rotation must be second
+    // smart_contracts/algorand_usdc_vault.py:320
+    // assert_safe_payment(mbr_payment)
+    dup
+    callsub assert_safe_payment
+    // smart_contracts/algorand_usdc_vault.py:321
+    // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
+    dup
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // mbr receiver
+    // smart_contracts/algorand_usdc_vault.py:322
+    // new_keys = self.pending_guardians.value
+    bytec 8 // 0x50
+    box_get
+    assert // check self.pending_guardians exists
+    bytec 8 // 0x50
+    // smart_contracts/algorand_usdc_vault.py:322-323
+    // new_keys = self.pending_guardians.value
+    // required_mbr = 2_500 + 400 * (1 + new_keys.length)
+    box_len
+    pop
+    // smart_contracts/algorand_usdc_vault.py:323
+    // required_mbr = 2_500 + 400 * (1 + new_keys.length)
+    intc_1 // 1
+    +
+    pushint 400
+    *
+    pushint 2500
+    +
+    // smart_contracts/algorand_usdc_vault.py:324
+    // assert mbr_payment.amount >= required_mbr, "insufficient rotation MBR"
+    uncover 2
+    gtxns Amount
+    <=
+    assert // insufficient rotation MBR
+    // smart_contracts/algorand_usdc_vault.py:325
+    // self.guardians.value = new_keys
+    bytec 13 // 0x47
+    box_del
+    pop
+    bytec 13 // 0x47
+    swap
+    box_put
+    // smart_contracts/algorand_usdc_vault.py:326
+    // self.threshold = self.pending_threshold
+    intc_0 // 0
+    bytec 9 // "pending_threshold"
+    app_global_get_ex
+    assert // check self.pending_threshold exists
+    bytec_0 // "threshold"
+    swap
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:327
+    // self.guardian_count = self.pending_count
+    intc_0 // 0
+    bytec 10 // "pending_count"
+    app_global_get_ex
+    assert // check self.pending_count exists
+    bytec_3 // "guardian_count"
+    dig 1
+    app_global_put
+    // smart_contracts/common.py:253
+    // return (count * 2 + 2) // 3
+    intc_2 // 2
+    *
+    intc_2 // 2
+    +
+    pushint 3
+    /
+    // smart_contracts/algorand_usdc_vault.py:328
+    // self.unpause_threshold = ceil_two_thirds(self.guardian_count)
+    bytec 7 // "unpause_threshold"
+    dig 1
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:329
+    // if self.unpause_threshold < self.threshold:
+    intc_0 // 0
+    bytec_0 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    <
+    bz execute_rotation_after_if_else@3
+    // smart_contracts/algorand_usdc_vault.py:330
+    // self.unpause_threshold = self.threshold
+    intc_0 // 0
+    bytec_0 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    bytec 7 // "unpause_threshold"
+    swap
+    app_global_put
+
+execute_rotation_after_if_else@3:
+    // smart_contracts/algorand_usdc_vault.py:331
+    // del self.pending_guardians.value
+    bytec 8 // 0x50
+    box_del
+    pop
+    // smart_contracts/algorand_usdc_vault.py:332
+    // self.pending_ready_round = UInt64(0)
+    bytec 6 // "pending_ready_round"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:333
+    // self.pending_threshold = UInt64(0)
+    bytec 9 // "pending_threshold"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:334
+    // self.pending_count = UInt64(0)
+    bytec 10 // "pending_count"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:313
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.cancel_rotation[routing]() -> void:
+cancel_rotation:
+    // smart_contracts/algorand_usdc_vault.py:336
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 2
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/algorand_usdc_vault.py:338
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:339
+    // ensure_budget(20_000)
+    intc 4 // 20000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/algorand_usdc_vault.py:340
+    // assert self.pending_ready_round > 0, "no pending rotation"
+    intc_0 // 0
+    bytec 6 // "pending_ready_round"
+    app_global_get_ex
+    assert // check self.pending_ready_round exists
+    dup
+    assert // no pending rotation
+    // smart_contracts/algorand_usdc_vault.py:341
+    // digest = admin_digest(UInt64(MSG_CANCEL_ROTATE), op.itob(self.pending_ready_round))
+    itob
+    pushint 4
+    swap
+    callsub admin_digest
+    // smart_contracts/algorand_usdc_vault.py:346
+    // self.guardian_count,
+    intc_0 // 0
+    bytec_3 // "guardian_count"
+    app_global_get_ex
+    assert // check self.guardian_count exists
+    // smart_contracts/algorand_usdc_vault.py:347
+    // self.threshold,
+    intc_0 // 0
+    bytec_0 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    // smart_contracts/algorand_usdc_vault.py:342-348
+    // verify_m_of_n(
+    //     digest,
+    //     guardian_indices,
+    //     signatures,
+    //     self.guardian_count,
+    //     self.threshold,
+    // )
+    uncover 2
+    cover 4
+    callsub verify_m_of_n
+    // smart_contracts/algorand_usdc_vault.py:349
+    // del self.pending_guardians.value
+    bytec 8 // 0x50
+    box_del
+    pop
+    // smart_contracts/algorand_usdc_vault.py:350
+    // self.pending_ready_round = UInt64(0)
+    bytec 6 // "pending_ready_round"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:351
+    // self.pending_threshold = UInt64(0)
+    bytec 9 // "pending_threshold"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:352
+    // self.pending_count = UInt64(0)
+    bytec 10 // "pending_count"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/algorand_usdc_vault.py:336
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.get_total_locked[routing]() -> void:
+get_total_locked:
+    // smart_contracts/algorand_usdc_vault.py:356
+    // return self.total_locked
+    intc_0 // 0
+    bytec 4 // "total_locked"
+    app_global_get_ex
+    assert // check self.total_locked exists
+    // smart_contracts/algorand_usdc_vault.py:354
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec 14 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.get_outbound_nonce[routing]() -> void:
+get_outbound_nonce:
+    // smart_contracts/algorand_usdc_vault.py:360
+    // return self.outbound_nonce
+    intc_0 // 0
+    bytec 18 // "outbound_nonce"
+    app_global_get_ex
+    assert // check self.outbound_nonce exists
+    // smart_contracts/algorand_usdc_vault.py:358
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec 14 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.get_paused[routing]() -> void:
+get_paused:
+    // smart_contracts/algorand_usdc_vault.py:364
+    // return self.paused
+    intc_0 // 0
+    bytec 5 // "paused"
+    app_global_get_ex
+    assert // check self.paused exists
+    // smart_contracts/algorand_usdc_vault.py:362
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec 14 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.get_peer_app_id[routing]() -> void:
+get_peer_app_id:
+    // smart_contracts/algorand_usdc_vault.py:368
+    // return self.peer_app_id
+    intc_0 // 0
+    bytec_2 // "peer_app_id"
+    app_global_get_ex
+    assert // check self.peer_app_id exists
+    // smart_contracts/algorand_usdc_vault.py:366
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec 14 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault._admin_preamble() -> void:
+_admin_preamble:
+    // smart_contracts/algorand_usdc_vault.py:372
+    // assert_safe_app_call()
+    callsub assert_safe_app_call
+    // smart_contracts/algorand_usdc_vault.py:373
+    // assert_local_genesis(self.local_genesis)
+    intc_0 // 0
+    bytec 17 // "local_genesis"
+    app_global_get_ex
+    assert // check self.local_genesis exists
+    // smart_contracts/common.py:66
+    // assert Global.genesis_hash == expected, "wrong local genesis hash"
+    global GenesisHash
+    ==
+    assert // wrong local genesis hash
+    retsub
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault._live_preamble() -> void:
+_live_preamble:
+    // smart_contracts/algorand_usdc_vault.py:377
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/algorand_usdc_vault.py:378
+    // assert self.paused == 0, "bridge paused"
+    intc_0 // 0
+    bytec 5 // "paused"
+    app_global_get_ex
+    assert // check self.paused exists
+    !
+    assert // bridge paused
+    retsub
+
+
+// smart_contracts.algorand_usdc_vault.AlgorandUsdcVault._assert_backing() -> void:
+_assert_backing:
+    // smart_contracts/algorand_usdc_vault.py:382
+    // balance = Asset(self.usdc_asset_id).balance(Global.current_application_address)
+    global CurrentApplicationAddress
+    intc_0 // 0
+    bytec_1 // "usdc_asset_id"
+    app_global_get_ex
+    assert // check self.usdc_asset_id exists
+    asset_holding_get AssetBalance
+    assert // account opted into asset
+    // smart_contracts/algorand_usdc_vault.py:383
+    // assert balance >= self.total_locked, "vault under-backed"
+    intc_0 // 0
+    bytec 4 // "total_locked"
+    app_global_get_ex
+    assert // check self.total_locked exists
+    >=
+    assert // vault under-backed
+    retsub

@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "sources": [
+    "../smart_contracts/voi_usdc_bridge.py"
+  ],
+  "mappings": ";AA6EQ",
+  "op_pc_offset": 0,
+  "pc_events": {
+    "1": {
+      "subroutine": "smart_contracts.voi_usdc_bridge.VoiUsdcBridge.clear_state_program",
+      "params": {},
+      "block": "main",
+      "stack_in": [],
+      "op": "err",
+      "defined_out": []
+    }
+  }
+}

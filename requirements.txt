@@ -1,0 +1,5 @@
+puyapy==5.10.1
+algorand-python==4.0.0
+py-algorand-sdk==2.12.0
+pytest==9.2.0
+pynacl==1.6.2
