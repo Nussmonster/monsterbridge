@@ -7,8 +7,17 @@ import { parseAssetId, localRpcMap } from '../lib/config'
 import { transferBoxKey } from '../lib/boxes'
 import { vaultSpec, voiSpec } from '../lib/arc56'
 import { buildRefundGroup, executeGroup } from '../lib/contracts'
-import { decodeTransferRecord, parseRefundAttestationJson, refundDigest, type TransferRecord } from '../lib/refund'
-import { getterOrGlobal } from '../lib/status'
+import {
+  decodeTransferRecord,
+  parseRefundAttestationJson,
+  refundDigest,
+  resolveRefundRecipient,
+  validateRefundReadiness,
+  type TransferRecord,
+} from '../lib/refund'
+import { getterOrGlobal, globalUint, readIsWalletFlagged } from '../lib/status'
+import { ZERO_ADDRESS } from '../lib/protocol'
+import { isValidAvmAddress } from '../lib/address'
 import { useAppState } from '../state/AppState'
 
 type RefundSide = 'vault' | 'voi'
@@ -19,11 +28,13 @@ export function RefundPanel() {
     useAppState()
   const [side, setSide] = useState<RefundSide>('vault')
   const [nonceInput, setNonceInput] = useState('')
+  const [refundToInput, setRefundToInput] = useState('')
   const [raw, setRaw] = useState('')
   const [record, setRecord] = useState<TransferRecord | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [pausedNotice, setPausedNotice] = useState<string | null>(null)
 
   const appId = side === 'vault' ? vaultAppId : voiAppId
   const status = side === 'vault' ? vaultStatus : voiStatus
@@ -38,12 +49,14 @@ export function RefundPanel() {
     setRecord(null)
     setErrors([])
     setMessage(null)
+    setPausedNotice(null)
   }, [side, config.environment, vaultAppId, voiAppId])
 
   const inspect = async () => {
     setMessage(null)
     setErrors([])
     setRecord(null)
+    setPausedNotice(null)
     try {
       if (!appId) throw new Error('Configure App IDs / Connect Wallet')
       if (!/^(0|[1-9][0-9]*)$/.test(nonceInput.trim())) throw new Error('nonce must be an unsigned integer')
@@ -53,19 +66,38 @@ export function RefundPanel() {
       const decoded = decodeTransferRecord(rawRecord)
       setRecord(decoded)
       const timestamp = await latestTimestamp(client)
-      const nextErrors: string[] = []
-      if (timestamp <= decoded.deadline) {
-        nextErrors.push('transfer deadline has not passed; refund is not yet available')
+      const paused = (getterOrGlobal(status, 'get_paused', 'paused') ?? 0n) !== 0n
+      if (paused) {
+        setPausedNotice(
+          'Source contract is paused. Refunds remain available while paused if the contract is bootstrapped, the wallets are unflagged, and the vault is backed.',
+        )
       }
-      if ((getterOrGlobal(status, 'get_paused', 'paused') ?? 0n) !== 0n) {
-        nextErrors.push('source contract is paused')
+      const attestation = raw.trim() ? parseRefundAttestationJson(raw) : null
+      const requested = refundToInput.trim() || attestation?.refundTo || null
+      if (requested && requested !== ZERO_ADDRESS && !isValidAvmAddress(requested)) {
+        throw new Error('refund_to is not a valid Algorand/Voi address')
       }
-      if ((getterOrGlobal(status, 'get_bootstrapped', 'bootstrapped') ?? 0n) === 0n) {
-        nextErrors.push('source contract is not bootstrapped')
-      }
-      if (raw.trim()) {
-        const attestation = parseRefundAttestationJson(raw)
+      const payout = resolveRefundRecipient(decoded.sender, requested)
+      const [senderFlagged, recipientFlagged] = await Promise.all([
+        readIsWalletFlagged(client, spec, appId, decoded.sender),
+        payout === decoded.sender
+          ? Promise.resolve(false)
+          : readIsWalletFlagged(client, spec, appId, payout),
+      ])
+      const nextErrors = validateRefundReadiness({
+        deadline: decoded.deadline,
+        currentTimestamp: timestamp,
+        paused,
+        bootstrapped: (getterOrGlobal(status, 'get_bootstrapped', 'bootstrapped') ?? 0n) !== 0n,
+        senderFlagged,
+        recipientFlagged,
+        activeWalletFlagged: Boolean(status?.walletFlagged),
+      })
+      if (attestation) {
         if (attestation.nonce !== nonce) nextErrors.push('attestation nonce does not match the inspected transfer')
+        if (attestation.refundTo && resolveRefundRecipient(decoded.sender, attestation.refundTo) !== payout) {
+          nextErrors.push('attestation refund_to does not match the selected payout address')
+        }
         const threshold = getterOrGlobal(status, 'get_threshold', 'threshold')
         if (threshold !== null && BigInt(attestation.guardianIndices.length) < threshold) {
           nextErrors.push('signature count is below the on-chain threshold')
@@ -79,10 +111,11 @@ export function RefundPanel() {
             guardianEpoch: epoch,
             nonce,
             record: decoded.raw,
+            refundTo: payout,
           })
         }
       }
-      setErrors(nextErrors)
+      setErrors([...new Set(nextErrors)])
     } catch (error) {
       setErrors([error instanceof Error ? error.message : String(error)])
     }
@@ -96,6 +129,7 @@ export function RefundPanel() {
       const attestation = parseRefundAttestationJson(raw)
       await ensureChain(chain)
       const client = clientFor(config.environment, chain, localRpcMap(config))
+      const requested = refundToInput.trim() || attestation.refundTo
       const atc = await buildRefundGroup({
         client,
         signer: { sender: activeAddress, signer: transactionSigner },
@@ -103,6 +137,7 @@ export function RefundPanel() {
         spec,
         assetId,
         sender: record.sender,
+        refundTo: requested,
         attestation,
       })
       const result = await executeGroup(client, atc)
@@ -114,6 +149,10 @@ export function RefundPanel() {
       setBusy(false)
     }
   }
+
+  const payoutPreview = record
+    ? resolveRefundRecipient(record.sender, refundToInput.trim() || null)
+    : null
 
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] p-6">
@@ -141,6 +180,18 @@ export function RefundPanel() {
           </button>
         </p>
       ) : null}
+      <p className="mb-4 text-sm text-[var(--muted)]">
+        Refunds use refund(uint64,address,byte[],byte[]). Leave refund_to empty, zero, or equal to the original
+        sender to pay the sender. A different fallback must be attested by the guardian quorum. Refunds stay
+        available while the bridge is paused. Refund outflow uses a separate hourly bucket from mint and release.
+      </p>
+      {status ? (
+        <p className="mb-4 text-sm text-[var(--muted)]">
+          Live refund bucket used: {formatMicroUsdc(globalUint(status, 'refund_epoch_outflow') ?? 0n)} · hourly cap{' '}
+          {formatMicroUsdc(getterOrGlobal(status, 'get_epoch_cap', 'epoch_cap') ?? 0n)} · epoch length{' '}
+          {(getterOrGlobal(status, 'get_epoch_length', 'epoch_length') ?? 0n).toString()} seconds
+        </p>
+      ) : null}
       <label className="grid gap-1 text-sm">
         <span className="text-[var(--muted)]">Expired transfer nonce</span>
         <input
@@ -150,12 +201,21 @@ export function RefundPanel() {
         />
       </label>
       <label className="mt-3 grid gap-1 text-sm">
+        <span className="text-[var(--muted)]">Optional refund_to fallback address</span>
+        <input
+          className="mono rounded-lg border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-2"
+          value={refundToInput}
+          onChange={(event) => setRefundToInput(event.target.value)}
+          placeholder="Defaults to the original sender"
+        />
+      </label>
+      <label className="mt-3 grid gap-1 text-sm">
         <span className="text-[var(--muted)]">Guardian refund attestation JSON</span>
         <textarea
           className="mono min-h-36 rounded-lg border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-2"
           value={raw}
           onChange={(event) => setRaw(event.target.value)}
-          placeholder='{"nonce":0,"guardian_indices":"...","signatures":"..."}'
+          placeholder='{"nonce":0,"refund_to":"...","guardian_indices":"...","signatures":"..."}'
         />
       </label>
       <div className="mt-3">
@@ -172,6 +232,7 @@ export function RefundPanel() {
           {[
             ['sender', record.sender],
             ['recipient', record.recipient],
+            ['payout', payoutPreview ?? record.sender],
             ['amount', `${formatMicroUsdc(record.amount)} (${record.amount.toString()} µ)`],
             ['deadline', record.deadline.toString()],
             ['record', bytesToHex(record.raw)],
@@ -183,6 +244,7 @@ export function RefundPanel() {
           ))}
         </dl>
       ) : null}
+      {pausedNotice ? <p className="mt-4 text-sm text-[var(--voi)]">{pausedNotice}</p> : null}
       {errors.length > 0 ? (
         <ul className="mt-4 list-disc pl-5 text-sm text-[var(--danger)]">
           {errors.map((item) => (
@@ -196,7 +258,15 @@ export function RefundPanel() {
       <div className="mt-4">
         <button
           className="rounded-lg bg-[var(--algo)] px-4 py-3 font-medium text-[#04221c] disabled:opacity-40"
-          disabled={!record || errors.length > 0 || !raw.trim() || !activeAddress || !appId || busy}
+          disabled={
+            !record ||
+            errors.length > 0 ||
+            !raw.trim() ||
+            !activeAddress ||
+            !appId ||
+            busy ||
+            Boolean(status?.walletFlagged)
+          }
           onClick={() => void submit()}
           type="button"
         >
