@@ -31,6 +31,9 @@ def test_artifacts_exist_and_are_avm_teal() -> None:
             "get_guardian_epoch",
             "guardian_propose_unpause",
             "set_pauser",
+            "set_recovery",
+            "recovery_propose_rotation",
+            "refund",
         ):
             assert required in methods
 
@@ -66,7 +69,7 @@ def test_offchain_encoding_matches_fixed_width() -> None:
         asset_id=31566704,
         recipient=recipient,
         amount=5,
-        expiry_round=9,
+        deadline=9,
         guardian_epoch=0,
     )
     assert len(payload) == 171
@@ -84,7 +87,7 @@ def test_offchain_encoding_matches_fixed_width() -> None:
         asset_id=31566704,
         recipient=recipient,
         amount=6,
-        expiry_round=9,
+        deadline=9,
         guardian_epoch=0,
     )
     assert sha512_256(tampered) != digest
@@ -97,7 +100,7 @@ def test_offchain_encoding_matches_fixed_width() -> None:
         asset_id=31566704,
         recipient=recipient,
         amount=5,
-        expiry_round=9,
+        deadline=9,
         guardian_epoch=1,
     )
     assert sha512_256(epoch_tampered) != digest
@@ -107,3 +110,29 @@ def test_verify_build_does_not_overwrite_committed_artifacts() -> None:
     source = (ROOT / "scripts" / "verify_build.py").read_text()
     assert "compile.py" not in source
     assert "TemporaryDirectory" in source
+
+
+def test_validate_deploy_checks_accounts_and_ttl() -> None:
+    import subprocess
+    import sys
+
+    from algosdk import account
+
+    pauser, recovery = account.generate_account()[1], account.generate_account()[1]
+    base = {
+        "local-genesis": "11" * 32, "peer-genesis": "22" * 32, "timelock-rounds": 30_000,
+        "epoch-length": 30_000, "per-tx-cap": 1, "epoch-cap": 1, "transfer-ttl": 604_800,
+        "pauser": pauser, "recovery": recovery,
+    }
+
+    def run(**changes: object) -> subprocess.CompletedProcess:
+        values = {**base, **{key.replace("_", "-"): value for key, value in changes.items()}}
+        flags = [part for key, value in values.items() for part in (f"--{key}", str(value))]
+        script = str(ROOT / "scripts" / "validate_deploy.py")
+        return subprocess.run([sys.executable, script, *flags], capture_output=True, text=True)
+
+    assert run().returncode == 0
+    assert "transfer_ttl" in run(transfer_ttl=60).stderr
+    assert "must differ" in run(recovery=pauser).stderr
+    assert "production minimum" in run(timelock_rounds=4).stderr
+    assert "not a valid address" in run(pauser="nope").stderr

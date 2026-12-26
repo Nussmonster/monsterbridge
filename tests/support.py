@@ -25,6 +25,8 @@ from algosdk.v2client import algod
 from nacl.signing import SigningKey
 
 from bridge_lib.attestation import (
+    MSG_ACCEPT_GUARDIANS,
+    accept_extra,
     admin_digest,
     attest,
     concat_guardian_keys,
@@ -370,7 +372,7 @@ def sign_transfer(
     asset_id: int,
     recipient: str,
     amount: int,
-    expiry_round: int,
+    deadline: int,
     guardian_epoch: int,
     indices: list[int] | None = None,
 ) -> tuple[bytes, bytes, bytes]:
@@ -383,7 +385,7 @@ def sign_transfer(
         asset_id=asset_id,
         recipient=recipient,
         amount=amount,
-        expiry_round=expiry_round,
+        deadline=deadline,
         guardian_epoch=guardian_epoch,
     )
     idx, sigs = guardians.attest_indices(digest, indices or [0, 1])
@@ -415,3 +417,48 @@ def advance_rounds(client: algod.AlgodClient, sk: str, rounds: int) -> None:
     for _ in range(rounds):
         sp = client.suggested_params()
         send(client, PaymentTxn(addr, sp, addr, 0).sign(sk))
+
+
+def next_transfer_box(app: BridgeApp) -> list[bytes]:
+    return [b"T" + app.global_uint("outbound_nonce").to_bytes(8, "big")]
+
+
+def transfer_deadline(app: BridgeApp, nonce: int) -> int:
+    box = app.client.application_box_by_name(app.app_id, b"T" + nonce.to_bytes(8, "big"))
+    return int.from_bytes(base64.b64decode(box["value"])[72:80], "big")
+
+
+def sign_acceptances(
+    guardians: Guardians, client: algod.AlgodClient, app_id: int, threshold: int, epoch: int = 0, nonce: int = 0
+) -> bytes:
+    """Every guardian signs to accept its seat."""
+    _, signatures = sign_admin(
+        guardians,
+        action=MSG_ACCEPT_GUARDIANS,
+        genesis=genesis_hash(client),
+        app_id=app_id,
+        extra=accept_extra(rotation_nonce=nonce, guardian_keys=guardians.pubkeys, threshold=threshold),
+        guardian_epoch=epoch,
+        indices=list(range(len(guardians.keys))),
+    )
+    return signatures
+
+
+def accept_pending(guardians: Guardians, app: BridgeApp) -> bytes:
+    return sign_acceptances(
+        guardians,
+        app.client,
+        app.app_id,
+        app.global_uint("pending_threshold"),
+        app.global_uint("guardian_epoch") + 1,
+        app.global_uint("rotation_nonce") + 1,
+    )
+
+
+def advance_time(clients: list[algod.AlgodClient], sk: str, seconds: int) -> None:
+    """Move dev-mode clocks together. latest_timestamp lags one block, so send two."""
+    for client in clients:
+        client.set_timestamp_offset(seconds)
+        advance_rounds(client, sk, 1)
+        client.set_timestamp_offset(1)
+        advance_rounds(client, sk, 1)
