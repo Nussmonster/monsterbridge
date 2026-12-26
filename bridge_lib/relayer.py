@@ -19,6 +19,7 @@ from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
 
 from bridge_lib.chain import Bridge, Side, Transfer
+from bridge_lib.wallet_monitor import WalletMonitor
 
 log = logging.getLogger("monsterbridge.relayer")
 
@@ -50,7 +51,14 @@ def open_transfers(src: Side, dst: Side, settled: set[int], start: int = 0) -> I
 
 
 class Relayer:
-    def __init__(self, bridge: Bridge, guardians: list[Fetch], sk: str, min_amount: int = 0):
+    def __init__(
+        self,
+        bridge: Bridge,
+        guardians: list[Fetch],
+        sk: str,
+        min_amount: int = 0,
+        monitor: WalletMonitor | None = None,
+    ):
         """`min_amount` stops dust transfers from draining the relayer's fees.
 
         Anyone, including the user, can still submit a skipped transfer.
@@ -59,7 +67,23 @@ class Relayer:
         self.guardians = guardians
         self.sk = sk
         self.min_amount = min_amount
+        self.monitor = monitor if monitor is not None else WalletMonitor()
         self._settled: dict[str, set[int]] = {"vault": set(), "voi": set()}
+
+    def _observe_transfer(self, source: str, transfer: Transfer, outcome: str) -> None:
+        src, dst = self.bridge.route(source)
+        now = src.chain_time()
+        for wallet in {transfer.sender, transfer.recipient}:
+            self.monitor.record_attempt(
+                wallet,
+                transfer.amount,
+                ts=now,
+                outcome=outcome,
+                reason=f"{source} transfer {transfer.nonce}",
+                dedupe=f"{source}:{transfer.nonce}:{wallet}",
+            )
+            if self.monitor.is_flagged(wallet) or src.wallet_flagged(wallet) or dst.wallet_flagged(wallet):
+                raise RuntimeError(f"wallet {wallet} is flagged")
 
     def collect(self, signing_side: Side, state: dict, path: str, digest: bytes) -> tuple[bytes, bytes]:
         """Gather a quorum of valid signatures over `digest`, or raise."""
@@ -95,14 +119,37 @@ class Relayer:
         src_state, dst_state = (
             (vault_state, voi_state) if source == "vault" else (voi_state, vault_state)
         )
+        self._observe_transfer(source, transfer, "relay")
         if dst.chain_time() <= transfer.deadline:
             digest = self.bridge.claim_digest(src, dst, dst_state, transfer)
             quorum = self.collect(dst, dst_state, f"attest/claim/{source}/{transfer.nonce}", digest)
-            self.bridge.submit_claim(self.sk, src, dst, dst_state, transfer, digest, *quorum)
+            try:
+                self.bridge.submit_claim(self.sk, src, dst, dst_state, transfer, digest, *quorum)
+            except Exception:
+                self.monitor.record_attempt(
+                    transfer.recipient,
+                    transfer.amount,
+                    ts=dst.chain_time(),
+                    outcome="reverted",
+                    reason="on-chain claim reverted",
+                    dedupe=f"reverted:{source}:{transfer.nonce}:{transfer.recipient}",
+                )
+                raise
             return "claimed"
         digest = self.bridge.refund_digest(src, src_state, transfer)
         quorum = self.collect(src, src_state, f"attest/refund/{source}/{transfer.nonce}", digest)
-        self.bridge.submit_refund(self.sk, src, src_state, transfer, *quorum)
+        try:
+            self.bridge.submit_refund(self.sk, src, src_state, transfer, *quorum)
+        except Exception:
+            self.monitor.record_attempt(
+                transfer.sender,
+                transfer.amount,
+                ts=src.chain_time(),
+                outcome="reverted",
+                reason="on-chain refund reverted",
+                dedupe=f"reverted-refund:{source}:{transfer.nonce}:{transfer.sender}",
+            )
+            raise
         return "refunded"
 
     def trip_breaker(self) -> bool:

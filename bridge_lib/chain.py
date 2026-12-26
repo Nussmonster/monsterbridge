@@ -19,8 +19,10 @@ from algosdk.v2client.algod import AlgodClient
 
 from bridge_lib.attestation import MSG_REFUND, admin_digest, refund_extra, transfer_digest
 
-CLAIM_BOX_MBR = 25_800
-TRANSFER_BOX_MBR = 38_100
+WALLET_BUCKET_BOX_MBR = 2_500 + 400 * (1 + 32 + 16)
+CLAIM_BOX_MBR = 25_800 + WALLET_BUCKET_BOX_MBR
+TRANSFER_BOX_MBR = 38_100 + WALLET_BUCKET_BOX_MBR
+FLAG_BOX_MBR = 2_500 + 400 * (1 + 32 + 8 + 64)
 # Covers the opcode-budget inner transactions needed to verify signatures.
 SIGNED_CALL_FEE = 35_000
 
@@ -33,6 +35,11 @@ class BridgeConfigError(RuntimeError):
 
 def _u64(value: int) -> bytes:
     return value.to_bytes(8, "big")
+
+
+def wallet_boxes(address: str) -> list[bytes]:
+    raw = encoding.decode_address(address)
+    return [b"W" + raw, b"F" + raw]
 
 
 @dataclass(frozen=True)
@@ -105,6 +112,9 @@ class Side:
 
     def consumed(self, src_app: int, nonce: int) -> bool:
         return self._box(b"N" + _u64(src_app) + _u64(nonce)) is not None
+
+    def wallet_flagged(self, address: str) -> bool:
+        return self._box(b"F" + encoding.decode_address(address)) is not None
 
     def chain_time(self) -> int:
         """Timestamp of the node's latest block. Fails if the node is catching up."""
@@ -251,7 +261,12 @@ class Bridge:
             [src.app_id, transfer.nonce, transfer.recipient, transfer.amount,
              transfer.deadline, indices, signatures],
             payment=CLAIM_BOX_MBR,
-            boxes=[b"G", b"C" + digest, b"N" + _u64(src.app_id) + _u64(transfer.nonce)],
+            boxes=[
+                b"G",
+                b"C" + digest,
+                b"N" + _u64(src.app_id) + _u64(transfer.nonce),
+                *wallet_boxes(transfer.recipient),
+            ],
             assets=[dst.asset_id(dst_state)],
             accounts=[transfer.recipient],
         )
@@ -264,7 +279,7 @@ class Bridge:
             sk,
             "refund(uint64,byte[],byte[])void",
             [transfer.nonce, indices, signatures],
-            boxes=[b"G", b"T" + _u64(transfer.nonce)],
+            boxes=[b"G", b"T" + _u64(transfer.nonce), *wallet_boxes(transfer.sender)],
             assets=[src.asset_id(src_state)],
             accounts=[transfer.sender],
         )

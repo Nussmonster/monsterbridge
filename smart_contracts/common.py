@@ -28,6 +28,8 @@ PENDING_BOX = b"P"
 NULLIFIER_PREFIX = b"C"
 NONCE_PREFIX = b"N"
 TRANSFER_PREFIX = b"T"
+WALLET_BUCKET_PREFIX = b"W"
+FLAG_PREFIX = b"F"
 CONSUMED_FLAG = b"\x01"
 
 MSG_TRANSFER = 1
@@ -39,10 +41,17 @@ MSG_SET_PAUSER = 6
 MSG_REFUND = 7
 MSG_ACCEPT_GUARDIANS = 8
 MSG_SET_RECOVERY = 9
+MSG_FLAG_WALLET = 10
+MSG_UNFLAG_WALLET = 11
 
-# ~38 days at 3.3s/round. Bounds Global.round + timelock/epoch additions.
+# ~38 days at 3.3s/round. Bounds Global.round + timelock additions.
 MAX_TIMELOCK_ROUNDS = 1_000_000
+# epoch_length is a timestamp window in seconds. 1_000_000s is about 11.5 days.
 MAX_EPOCH_LENGTH = 1_000_000
+# Production caps: $10.00 USDC at 6 decimals, refilled over one hour.
+HOURLY_CAP = 10_000_000
+HOUR_SECONDS = 3_600
+MAX_FLAG_REASON = 64
 
 # Seconds a transfer may be claimed on the destination before it is refund-only.
 MIN_TRANSFER_TTL = 3_600
@@ -59,6 +68,13 @@ CLAIM_BOX_MBR = NULLIFIER_BOX_MBR + NONCE_BOX_MBR
 # Outbound transfer record: sender(32) || recipient(32) || amount(8) || deadline(8)
 TRANSFER_RECORD_LENGTH = 80
 TRANSFER_BOX_MBR = 2_500 + 400 * (1 + 8 + TRANSFER_RECORD_LENGTH)
+# Per-wallet leaky bucket: last_ts(8) || used(8)
+WALLET_BUCKET_VALUE_LEN = 16
+WALLET_BUCKET_BOX_MBR = 2_500 + 400 * (1 + 32 + WALLET_BUCKET_VALUE_LEN)
+# Flag record: timestamp(8) || reason
+FLAG_BOX_MBR = 2_500 + 400 * (1 + 32 + 8 + MAX_FLAG_REASON)
+LOCK_BOX_MBR = TRANSFER_BOX_MBR + WALLET_BUCKET_BOX_MBR
+CLAIM_WITH_WALLET_MBR = CLAIM_BOX_MBR + WALLET_BUCKET_BOX_MBR
 BOX_BASE_MBR = 2_500
 BOX_BYTE_MBR = 400
 
@@ -219,6 +235,22 @@ def transfer_key(nonce: UInt64) -> Bytes:
 
 
 @subroutine
+def wallet_bucket_key(wallet: Account) -> Bytes:
+    return Bytes(WALLET_BUCKET_PREFIX) + wallet.bytes
+
+
+@subroutine
+def flag_key(wallet: Account) -> Bytes:
+    return Bytes(FLAG_PREFIX) + wallet.bytes
+
+
+@subroutine
+def assert_wallet_not_flagged(wallet: Account) -> None:
+    assert wallet != Global.zero_address, "zero wallet"
+    assert not box_exists(flag_key(wallet)), "wallet is flagged"
+
+
+@subroutine
 def record_transfer(
     nonce: UInt64,
     sender: Account,
@@ -322,42 +354,29 @@ def consume_claim(digest: Bytes, src_app: UInt64, nonce: UInt64) -> None:
 
 
 @subroutine
-def apply_rate_limit(
-    amount: UInt64,
-    per_tx_cap: UInt64,
+def refill_bucket(
     epoch_cap: UInt64,
     epoch_length: UInt64,
-    epoch_start: UInt64,
-    epoch_outflow: UInt64,
+    last_ts: UInt64,
+    current_used: UInt64,
 ) -> tuple[UInt64, UInt64]:
-    """Rolling leaky bucket with linear refill.
+    """Linear leaky-bucket refill using `Global.latest_timestamp`.
 
-    Reuses the existing `epoch_start` / `epoch_outflow` slots as last accounted
-    round and used capacity. Refill is `floor(elapsed * epoch_cap / epoch_length)`
-    computed with 128-bit `mulw`/`divmodw` so a large `epoch_cap` cannot overflow
-    uint64. Rounding never grants extra capacity: leftover fractional refill is
-    discarded when `last_round` advances, and `last_round` is left unchanged when
-    the floored refill is still zero.
+    Refill is `floor(elapsed * epoch_cap / epoch_length)` computed with 128-bit
+    `mulw`/`divmodw` so a large `epoch_cap` cannot overflow uint64. Rounding
+    never grants extra capacity: leftover fractional refill is discarded when
+    `last_ts` advances, and `last_ts` is left unchanged when the floored refill
+    is still zero.
     """
-    assert amount > 0, "amount must be non-zero"
-    assert amount <= per_tx_cap, "per-transaction cap exceeded"
     assert epoch_length > 0, "epoch_length required"
-
-    now = Global.round
-    last_round = epoch_start
-    current_used = epoch_outflow
-
+    now = Global.latest_timestamp
     if current_used == 0:
-        last_round = now
-        assert amount <= epoch_cap, "epoch rate limit exceeded"
-        return last_round, amount
+        return now, UInt64(0)
 
-    assert now >= last_round, "round moved backwards"
-    elapsed = now - last_round
+    assert now >= last_ts, "timestamp moved backwards"
+    elapsed = now - last_ts
     if elapsed >= epoch_length:
-        last_round = now
-        assert amount <= epoch_cap, "epoch rate limit exceeded"
-        return last_round, amount
+        return now, UInt64(0)
 
     if elapsed > 0:
         high, low = op.mulw(elapsed, epoch_cap)
@@ -367,16 +386,89 @@ def apply_rate_limit(
         assert quot_high == 0, "refill quotient overflow"
         refilled = quot_low
         if refilled >= current_used:
-            current_used = UInt64(0)
-            last_round = now
-        elif refilled > 0:
-            current_used = current_used - refilled
-            last_round = now
-        # refilled == 0: keep last_round so rapid small waits still accumulate.
+            return now, UInt64(0)
+        if refilled > 0:
+            return now, current_used - refilled
+        # refilled == 0: keep last_ts so rapid small waits still accumulate.
+    return last_ts, current_used
 
+
+@subroutine
+def apply_rate_limit(
+    amount: UInt64,
+    per_tx_cap: UInt64,
+    epoch_cap: UInt64,
+    epoch_length: UInt64,
+    epoch_start: UInt64,
+    epoch_outflow: UInt64,
+) -> tuple[UInt64, UInt64]:
+    """Rolling leaky bucket with linear refill over `epoch_length` seconds.
+
+    Reuses the existing `epoch_start` / `epoch_outflow` slots as last accounted
+    timestamp and used capacity.
+    """
+    assert amount > 0, "amount must be non-zero"
+    assert amount <= per_tx_cap, "per-transaction cap exceeded"
+    last_ts, current_used = refill_bucket(epoch_cap, epoch_length, epoch_start, epoch_outflow)
     new_used = checked_add(current_used, amount)
     assert new_used <= epoch_cap, "epoch rate limit exceeded"
-    return last_round, new_used
+    return last_ts, new_used
+
+
+@subroutine
+def apply_wallet_rate_limit(
+    wallet: Account,
+    amount: UInt64,
+    wallet_hourly_cap: UInt64,
+    epoch_length: UInt64,
+) -> None:
+    """Enforce the per-wallet hourly leaky bucket stored in box `W || wallet`."""
+    assert amount > 0, "amount must be non-zero"
+    assert amount <= wallet_hourly_cap, "wallet hourly cap exceeded"
+    key = wallet_bucket_key(wallet)
+    value, exists = op.Box.get(key)
+    last_ts = UInt64(0)
+    current_used = UInt64(0)
+    if exists:
+        assert value.length == WALLET_BUCKET_VALUE_LEN, "wallet bucket length"
+        last_ts = op.extract_uint64(value, 0)
+        current_used = op.extract_uint64(value, 8)
+    else:
+        assert op.Box.create(key, WALLET_BUCKET_VALUE_LEN), "wallet bucket create failed"
+    last_ts, current_used = refill_bucket(
+        wallet_hourly_cap, epoch_length, last_ts, current_used
+    )
+    new_used = checked_add(current_used, amount)
+    assert new_used <= wallet_hourly_cap, "wallet hourly rate limit exceeded"
+    op.Box.put(key, op.itob(last_ts) + op.itob(new_used))
+
+
+@subroutine
+def write_wallet_flag(wallet: Account, reason: Bytes) -> None:
+    assert wallet != Global.zero_address, "zero wallet"
+    assert reason.length > 0, "flag reason required"
+    assert reason.length <= MAX_FLAG_REASON, "flag reason too long"
+    key = flag_key(wallet)
+    value = op.itob(Global.latest_timestamp) + reason
+    if box_exists(key):
+        assert op.Box.delete(key), "flag box delete failed"
+    assert op.Box.create(key, value.length), "flag box create failed"
+    op.Box.put(key, value)
+
+
+@subroutine
+def clear_wallet_flag(wallet: Account) -> None:
+    assert wallet != Global.zero_address, "zero wallet"
+    assert op.Box.delete(flag_key(wallet)), "wallet is not flagged"
+
+
+@subroutine
+def wallet_flag_record(wallet: Account) -> tuple[bool, UInt64, Bytes]:
+    value, exists = op.Box.get(flag_key(wallet))
+    if not exists:
+        return False, UInt64(0), Bytes(b"")
+    assert value.length >= 8, "flag record length"
+    return True, op.extract_uint64(value, 0), op.extract(value, 8, value.length - 8)
 
 
 @subroutine

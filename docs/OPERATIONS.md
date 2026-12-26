@@ -9,6 +9,7 @@
   "guardians": ["https://guardian-1.example", "https://guardian-2.example", "https://guardian-3.example"],
   "submitter_mnemonic_env": "SUBMITTER_MNEMONIC",
   "min_relay_amount": 1000000,
+  "wallet_monitor_path": "wallet_monitor.sqlite",
   "signer": {
     "type": "pkcs11",
     "module": "/usr/lib/your-hsm/pkcs11.so",
@@ -74,7 +75,7 @@ python scripts/bridgectl.py --config config.json relay
 
 Run at least two, with different operators and submitter accounts. They need no coordination or stored state. A transfer that a relayer skips or misses can be submitted by anyone.
 
-Each pass claims open transfers, refunds expired ones, and calls `pause_if_impaired` if the vault is frozen or short of USDC.
+Each pass claims open transfers, refunds expired ones, and calls `pause_if_impaired` if the vault is frozen or short of USDC. Relayers and guardians share `wallet_monitor_path`. Every observed, rejected, or reverted attempt is recorded. If a wallet's attempted total exceeds `$10` (`10_000_000` micro-USDC) in any rolling 3,600-second window, the wallet is flagged, a structured alert is logged, and further signatures or relays for that wallet are refused until the flag is cleared. A guardian quorum should also submit `flag_wallet` on both chains so the contracts reject the wallet even if a caller bypasses the relayer.
 
 ## Monitoring
 
@@ -94,6 +95,7 @@ It exits 0 when healthy, 1 on warnings, and 2 on critical alerts, including when
 | `transfer-stuck` | Check relayer logs, the recipient's opt-in, and the epoch cap. |
 | `refund-due` | Check that relayers and a quorum are running. |
 | `paused` | Expected during an incident. |
+| `wallet-flagged` | A wallet attempted more than `$10` in one hour. Keep refusing that wallet, submit `flag_wallet` with a guardian quorum, and clear both flags only after review. |
 
 ## USDC issuer freeze or clawback
 

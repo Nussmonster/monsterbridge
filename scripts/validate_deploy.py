@@ -14,6 +14,8 @@ MIN_TRANSFER_TTL = 3_600
 MAX_TRANSFER_TTL = 30 * 24 * 3_600
 # Not enforced on chain: about a day at 2.8 s per round, so people can react.
 MIN_PRODUCTION_TIMELOCK = 30_000
+HOURLY_CAP = 10_000_000
+HOUR_SECONDS = 3_600
 ZERO_ADDRESS = "A" * 52 + "Y5HFKQ"
 
 
@@ -48,10 +50,16 @@ def main() -> int:
         errors.append("timelock_rounds out of bounds")
     if args.epoch_length <= 0 or args.epoch_length > MAX_EPOCH_LENGTH:
         errors.append("epoch_length out of bounds")
+    if args.epoch_length != HOUR_SECONDS:
+        errors.append("epoch_length must be 3600 seconds")
     if args.per_tx_cap <= 0:
         errors.append("per_tx_cap must be positive")
+    if args.per_tx_cap != HOURLY_CAP:
+        errors.append("per_tx_cap must be 10000000 micro-USDC")
     if args.epoch_cap < args.per_tx_cap:
         errors.append("epoch_cap must cover per_tx_cap")
+    if args.epoch_cap != HOURLY_CAP:
+        errors.append("epoch_cap must be 10000000 micro-USDC")
     if args.timelock_rounds < MIN_PRODUCTION_TIMELOCK:
         errors.append(f"timelock_rounds below the production minimum of {MIN_PRODUCTION_TIMELOCK}")
     if not MIN_TRANSFER_TTL <= args.transfer_ttl <= MAX_TRANSFER_TTL:

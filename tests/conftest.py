@@ -8,6 +8,7 @@ from tests.support import (
     _algod,
     advance_rounds,
     dispenser_account,
+    unfreeze_time,
     wait_for_network,
 )
 
@@ -40,6 +41,13 @@ def synchronized_clocks(request):
         algod_client.set_timestamp_offset(max(clocks) - clock + 1)
         advance_rounds(algod_client, sk, 1)
         algod_client.set_timestamp_offset(1)
+
+
+@pytest.fixture(autouse=True)
+def restore_timestamp_offset(request):
+    yield
+    if "client" in request.fixturenames and ALGOD_DIR.exists():
+        unfreeze_time([request.getfixturevalue("client"), request.getfixturevalue("voi_client")])
 
 
 @pytest.fixture(scope="session")

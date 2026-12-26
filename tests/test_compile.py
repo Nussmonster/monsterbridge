@@ -31,6 +31,12 @@ def test_artifacts_exist_and_are_avm_teal() -> None:
         for required in (
             "get_per_tx_cap",
             "get_epoch_cap",
+            "get_wallet_hourly_cap",
+            "get_epoch_length",
+            "is_wallet_flagged",
+            "get_wallet_flag",
+            "flag_wallet",
+            "unflag_wallet",
             "get_threshold",
             "get_guardian_count",
             "get_bootstrapped",
@@ -128,7 +134,7 @@ def test_validate_deploy_checks_accounts_and_ttl() -> None:
     pauser, recovery = account.generate_account()[1], account.generate_account()[1]
     base = {
         "local-genesis": "11" * 32, "peer-genesis": "22" * 32, "timelock-rounds": 30_000,
-        "epoch-length": 30_000, "per-tx-cap": 1, "epoch-cap": 1, "transfer-ttl": 604_800,
+        "epoch-length": 3_600, "per-tx-cap": 10_000_000, "epoch-cap": 10_000_000, "transfer-ttl": 604_800,
         "pauser": pauser, "recovery": recovery,
     }
 
@@ -142,4 +148,6 @@ def test_validate_deploy_checks_accounts_and_ttl() -> None:
     assert "transfer_ttl" in run(transfer_ttl=60).stderr
     assert "must differ" in run(recovery=pauser).stderr
     assert "production minimum" in run(timelock_rounds=4).stderr
+    assert "3600" in run(epoch_length=40).stderr
+    assert "10000000" in run(per_tx_cap=1).stderr
     assert "not a valid address" in run(pauser="nope").stderr

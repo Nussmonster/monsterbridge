@@ -3,7 +3,7 @@
   "sources": [
     "../smart_contracts/voi_usdc_bridge.py"
   ],
-  "mappings": ";AA6FQ",
+  "mappings": ";AAuGQ",
   "op_pc_offset": 0,
   "pc_events": {
     "1": {

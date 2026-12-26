@@ -11,6 +11,7 @@ from nacl.signing import VerifyKey
 from bridge_lib.chain import Bridge
 from bridge_lib.guardian import HEALTH_PREFIX, REFUND_MARGIN_SECONDS
 from bridge_lib.relayer import Fetch, open_transfers
+from bridge_lib.wallet_monitor import WalletMonitor
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,12 @@ def _live_guardian_keys(guardians: list[Fetch]) -> set[bytes]:
     return live
 
 
-def check(bridge: Bridge, guardians: list[Fetch], max_age_seconds: int = 3_600) -> list[Alert]:
+def check(
+    bridge: Bridge,
+    guardians: list[Fetch],
+    max_age_seconds: int = 3_600,
+    wallet_monitor: WalletMonitor | None = None,
+) -> list[Alert]:
     alerts: list[Alert] = []
 
     def add(severity: str, code: str, message: str) -> None:
@@ -80,4 +86,21 @@ def check(bridge: Bridge, guardians: list[Fetch], max_age_seconds: int = 3_600) 
                 add("warning", "refund-due", f"{source} transfer {transfer.nonce} expired and is not refunded")
             elif now > transfer.deadline - src_state["transfer_ttl"] + max_age_seconds:
                 add("warning", "transfer-stuck", f"{source} transfer {transfer.nonce} is unclaimed")
+            if wallet_monitor is not None:
+                wallet_monitor.record_attempt(
+                    transfer.sender,
+                    transfer.amount,
+                    ts=now,
+                    outcome="observed",
+                    reason=f"{source} transfer {transfer.nonce}",
+                    dedupe=f"{source}:{transfer.nonce}:{transfer.sender}",
+                )
+    if wallet_monitor is not None:
+        for record in wallet_monitor.flagged_wallets():
+            add(
+                "critical",
+                "wallet-flagged",
+                f"{record.wallet} attempted {record.attempted_total} "
+                f"(trigger {record.trigger_amount}) at {record.flagged_at}: {record.reason}",
+            )
     return alerts

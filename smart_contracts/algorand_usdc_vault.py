@@ -19,15 +19,19 @@ from algopy import (
 )
 
 from smart_contracts.common import (
-    CLAIM_BOX_MBR,
+    CLAIM_WITH_WALLET_MBR,
+    FLAG_BOX_MBR,
     GUARDIAN_BOX,
+    LOCK_BOX_MBR,
     MSG_ACCEPT_GUARDIANS,
     MSG_CANCEL_ROTATE,
+    MSG_FLAG_WALLET,
     MSG_GUARDIAN_PROPOSE_UNPAUSE,
     MSG_REFUND,
     MSG_ROTATE,
     MSG_SET_PAUSER,
     MSG_SET_RECOVERY,
+    MSG_UNFLAG_WALLET,
     MSG_UNPAUSE,
     PENDING_BOX,
     RECOVERY_DELAY_MULTIPLIER,
@@ -35,21 +39,26 @@ from smart_contracts.common import (
     USDC_DECIMALS,
     admin_digest,
     apply_rate_limit,
+    apply_wallet_rate_limit,
     assert_create_params,
     assert_local_genesis,
     assert_safe_app_call,
     assert_safe_asset_transfer,
     assert_safe_payment,
+    assert_wallet_not_flagged,
     box_mbr,
     ceil_two_thirds,
     checked_add,
     checked_sub,
+    clear_wallet_flag,
     consume_claim,
     record_transfer,
     take_refund,
     transfer_digest,
     validate_guardian_set,
     verify_m_of_n,
+    wallet_flag_record,
+    write_wallet_flag,
 )
 
 
@@ -70,6 +79,7 @@ class AlgorandUsdcVault(ARC4Contract):
         self.paused = UInt64(0)
         self.per_tx_cap = UInt64(0)
         self.epoch_cap = UInt64(0)
+        self.wallet_hourly_cap = UInt64(0)
         self.epoch_length = UInt64(0)
         self.epoch_start = UInt64(0)
         self.epoch_outflow = UInt64(0)
@@ -122,8 +132,9 @@ class AlgorandUsdcVault(ARC4Contract):
         self.peer_genesis = peer_genesis
         self.per_tx_cap = per_tx_cap
         self.epoch_cap = epoch_cap
+        self.wallet_hourly_cap = epoch_cap
         self.epoch_length = epoch_length
-        self.epoch_start = Global.round
+        self.epoch_start = Global.latest_timestamp
         self.timelock_rounds = timelock_rounds
         self.transfer_ttl = transfer_ttl
 
@@ -193,7 +204,7 @@ class AlgorandUsdcVault(ARC4Contract):
         assert_safe_payment(mbr_payment)
         assert mbr_payment.sender == Txn.sender, "mbr sender"
         assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
-        assert mbr_payment.amount >= TRANSFER_BOX_MBR, "insufficient transfer box MBR"
+        assert mbr_payment.amount >= LOCK_BOX_MBR, "insufficient transfer box MBR"
         assert_safe_asset_transfer(deposit)
         assert deposit.sender == Txn.sender, "deposit sender"
         assert deposit.asset_receiver == Global.current_application_address, "deposit receiver"
@@ -201,8 +212,13 @@ class AlgorandUsdcVault(ARC4Contract):
         assert deposit.asset_amount > 0, "zero amount"
         assert deposit.asset_amount <= self.per_tx_cap, "per-transaction cap exceeded"
         assert voi_recipient != Global.zero_address, "zero recipient"
+        assert_wallet_not_flagged(Txn.sender)
+        assert_wallet_not_flagged(voi_recipient)
 
         amount = deposit.asset_amount
+        apply_wallet_rate_limit(
+            Txn.sender, amount, self.wallet_hourly_cap, self.epoch_length
+        )
         self.total_locked = checked_add(self.total_locked, amount)
         nonce = self.outbound_nonce
         self.outbound_nonce = checked_add(self.outbound_nonce, UInt64(1))
@@ -229,12 +245,16 @@ class AlgorandUsdcVault(ARC4Contract):
         ensure_budget(20_000)
         assert self.bootstrapped == 1, "not bootstrapped"
         record, sender, amount = take_refund(nonce)
+        assert_wallet_not_flagged(sender)
         verify_m_of_n(
             admin_digest(UInt64(MSG_REFUND), self.guardian_epoch, op.itob(nonce) + record),
             guardian_indices,
             signatures,
             self.guardian_count,
             self.threshold,
+        )
+        apply_wallet_rate_limit(
+            sender, amount, self.wallet_hourly_cap, self.epoch_length
         )
         self.epoch_start, self.epoch_outflow = apply_rate_limit(
             amount,
@@ -276,10 +296,11 @@ class AlgorandUsdcVault(ARC4Contract):
         assert_safe_payment(mbr_payment)
         assert mbr_payment.sender == Txn.sender, "mbr sender"
         assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
-        assert mbr_payment.amount >= CLAIM_BOX_MBR, "insufficient claim box MBR"
+        assert mbr_payment.amount >= CLAIM_WITH_WALLET_MBR, "insufficient claim box MBR"
         assert src_app_id == self.peer_app_id, "wrong source app id"
         assert amount > 0, "zero amount"
         assert recipient != Global.zero_address, "zero recipient"
+        assert_wallet_not_flagged(recipient)
         assert Global.latest_timestamp <= deadline, "attestation expired"
 
         digest = transfer_digest(
@@ -303,6 +324,9 @@ class AlgorandUsdcVault(ARC4Contract):
         )
         # Nullifiers are written before any release so a replay cannot pay twice.
         consume_claim(digest, src_app_id, nonce)
+        apply_wallet_rate_limit(
+            recipient, amount, self.wallet_hourly_cap, self.epoch_length
+        )
         start, outflow = apply_rate_limit(
             amount,
             self.per_tx_cap,
@@ -450,6 +474,64 @@ class AlgorandUsdcVault(ARC4Contract):
         self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
 
     @arc4.abimethod
+    def flag_wallet(
+        self,
+        mbr_payment: gtxn.PaymentTransaction,
+        wallet: Account,
+        reason: Bytes,
+        guardian_indices: Bytes,
+        signatures: Bytes,
+    ) -> None:
+        self._admin_preamble()
+        ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
+        assert Global.group_size == 2, "flag group size must be 2"
+        assert Txn.group_index == 1, "flag must be second"
+        assert_safe_payment(mbr_payment)
+        assert mbr_payment.sender == Txn.sender, "mbr sender"
+        assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
+        assert mbr_payment.amount >= FLAG_BOX_MBR, "insufficient flag box MBR"
+        verify_m_of_n(
+            admin_digest(
+                UInt64(MSG_FLAG_WALLET),
+                self.guardian_epoch,
+                op.itob(self.admin_nonce) + wallet.bytes + reason,
+            ),
+            guardian_indices,
+            signatures,
+            self.guardian_count,
+            self.threshold,
+        )
+        write_wallet_flag(wallet, reason)
+        self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+        log(b"FLAG", wallet.bytes, reason)
+
+    @arc4.abimethod
+    def unflag_wallet(
+        self,
+        wallet: Account,
+        guardian_indices: Bytes,
+        signatures: Bytes,
+    ) -> None:
+        self._admin_preamble()
+        ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
+        verify_m_of_n(
+            admin_digest(
+                UInt64(MSG_UNFLAG_WALLET),
+                self.guardian_epoch,
+                op.itob(self.admin_nonce) + wallet.bytes,
+            ),
+            guardian_indices,
+            signatures,
+            self.guardian_count,
+            self.threshold,
+        )
+        clear_wallet_flag(wallet)
+        self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+        log(b"UNFLAG", wallet.bytes)
+
+    @arc4.abimethod
     def propose_rotation(
         self,
         mbr_payment: gtxn.PaymentTransaction,
@@ -581,6 +663,23 @@ class AlgorandUsdcVault(ARC4Contract):
     @arc4.abimethod(readonly=True)
     def get_epoch_cap(self) -> UInt64:
         return self.epoch_cap
+
+    @arc4.abimethod(readonly=True)
+    def get_wallet_hourly_cap(self) -> UInt64:
+        return self.wallet_hourly_cap
+
+    @arc4.abimethod(readonly=True)
+    def get_epoch_length(self) -> UInt64:
+        return self.epoch_length
+
+    @arc4.abimethod(readonly=True)
+    def is_wallet_flagged(self, wallet: Account) -> bool:
+        flagged, _ts, _reason = wallet_flag_record(wallet)
+        return flagged
+
+    @arc4.abimethod(readonly=True)
+    def get_wallet_flag(self, wallet: Account) -> tuple[bool, UInt64, Bytes]:
+        return wallet_flag_record(wallet)
 
     @arc4.abimethod(readonly=True)
     def get_threshold(self) -> UInt64:

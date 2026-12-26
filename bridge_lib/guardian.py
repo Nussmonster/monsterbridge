@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from bridge_lib.chain import Bridge
 from bridge_lib.signers import Signer
+from bridge_lib.wallet_monitor import WalletMonitor
 
 # How far past the deadline the destination chain must be before a refund.
 REFUND_MARGIN_SECONDS = 600
@@ -25,9 +26,19 @@ class Refused(Exception):
 
 
 class Guardian:
-    def __init__(self, bridge: Bridge, signer: Signer):
+    def __init__(self, bridge: Bridge, signer: Signer, monitor: WalletMonitor | None = None):
         self.bridge = bridge
         self.signer = signer
+        self.monitor = monitor if monitor is not None else WalletMonitor()
+
+    def _observe(self, wallet: str, amount: int, *, ts: int, outcome: str, reason: str, dedupe: str) -> None:
+        self.monitor.record_attempt(
+            wallet, amount, ts=ts, outcome=outcome, reason=reason, dedupe=dedupe
+        )
+        try:
+            self.monitor.assert_allowed(wallet)
+        except PermissionError as exc:
+            raise Refused(str(exc)) from exc
 
     def attest(self, kind: str, source: str, nonce: int) -> dict:
         src, dst = self.bridge.route(source)
@@ -38,6 +49,26 @@ class Guardian:
         transfer = src.transfer(nonce)
         if transfer is None:
             raise Refused("no open transfer with that nonce")
+        now_src = src.chain_time()
+        self._observe(
+            transfer.sender,
+            transfer.amount,
+            ts=now_src,
+            outcome="observed",
+            reason=f"{source} transfer {nonce}",
+            dedupe=f"{source}:{nonce}:{transfer.sender}",
+        )
+        if transfer.recipient != transfer.sender:
+            self._observe(
+                transfer.recipient,
+                transfer.amount,
+                ts=now_src,
+                outcome="observed",
+                reason=f"{source} transfer {nonce} recipient",
+                dedupe=f"{source}:{nonce}:{transfer.recipient}",
+            )
+        if src.wallet_flagged(transfer.sender) or dst.wallet_flagged(transfer.recipient):
+            raise Refused("wallet is flagged")
 
         # Order matters. Once the destination's own clock is past the deadline no
         # later block can consume the nonce, so the check after it is final.

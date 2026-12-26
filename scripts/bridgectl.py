@@ -25,6 +25,12 @@ from bridge_lib.guardian import Guardian, make_server  # noqa: E402
 from bridge_lib.monitor import check  # noqa: E402
 from bridge_lib.relayer import Relayer, http_fetch  # noqa: E402
 from bridge_lib.signers import load_signer  # noqa: E402
+from bridge_lib.wallet_monitor import WalletMonitor  # noqa: E402
+
+
+def load_monitor(config: dict) -> WalletMonitor:
+    path = config.get("wallet_monitor_path", "wallet_monitor.sqlite")
+    return WalletMonitor(path)
 
 
 def load_side(config: dict, kind: str) -> Side:
@@ -44,7 +50,9 @@ def submitter_key(config: dict) -> str:
 def cmd_guardian(args: argparse.Namespace, config: dict) -> int:
     bridge = load_bridge(config)
     bridge.states()
-    server = make_server(Guardian(bridge, load_signer(config["signer"])), args.host, args.port)
+    server = make_server(
+        Guardian(bridge, load_signer(config["signer"]), load_monitor(config)), args.host, args.port
+    )
     logging.info("guardian listening on %s:%d", args.host, args.port)
     server.serve_forever()
     return 0
@@ -58,6 +66,7 @@ def cmd_relay(args: argparse.Namespace, config: dict) -> int:
         [http_fetch(url) for url in config["guardians"]],
         submitter_key(config),
         int(config.get("min_relay_amount", 0)),
+        load_monitor(config),
     )
     while True:
         try:
@@ -74,7 +83,12 @@ def cmd_relay(args: argparse.Namespace, config: dict) -> int:
 
 def cmd_monitor(args: argparse.Namespace, config: dict) -> int:
     try:
-        alerts = check(load_bridge(config), [http_fetch(u) for u in config["guardians"]], args.max_age)
+        alerts = check(
+            load_bridge(config),
+            [http_fetch(u) for u in config["guardians"]],
+            args.max_age,
+            load_monitor(config),
+        )
         found = [vars(alert) for alert in alerts]
     except Exception as exc:  # noqa: BLE001
         # A monitor that cannot see the bridge must not look healthy.
@@ -94,6 +108,7 @@ def cmd_admin(args: argparse.Namespace, config: dict) -> int:
         threshold=args.threshold,
         expiry_round=args.expiry_round,
         address=args.address,
+        reason=args.reason.encode() if getattr(args, "reason", "") else b"",
     )
     print("\n".join([*action.summary, f"digest: {action.digest.hex()}",
                      f"signatures needed: {action.required}"]), file=sys.stderr)
@@ -136,6 +151,7 @@ def main() -> int:
     p.add_argument("--threshold", type=int, default=0)
     p.add_argument("--expiry-round", type=int, default=0)
     p.add_argument("--address", default="")
+    p.add_argument("--reason", default="", help="flag reason, 1 to 64 bytes")
     p.add_argument("--signatures", nargs="*", type=Path, default=[])
     p.set_defaults(run=cmd_admin)
 

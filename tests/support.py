@@ -196,14 +196,25 @@ def transfer_asset(client: algod.AlgodClient, sk: str, receiver: str, asset_id: 
     send(client, txn.sign(sk))
 
 
-def decode_uint64_return(pending: dict) -> int:
+def decode_abi_return(pending: dict) -> bytes:
     logs = pending.get("logs") or []
     if not logs:
         raise RuntimeError("no logs")
     raw = base64.b64decode(logs[-1])
     if raw[:4] != bytes.fromhex("151f7c75"):
         raise RuntimeError(f"unexpected ABI return prefix: {raw[:4]!r}")
-    return int.from_bytes(raw[4:], "big")
+    return raw[4:]
+
+
+def decode_uint64_return(pending: dict) -> int:
+    return int.from_bytes(decode_abi_return(pending), "big")
+
+
+def decode_bool_return(pending: dict) -> bool:
+    raw = decode_abi_return(pending)
+    if len(raw) != 1:
+        raise RuntimeError(f"unexpected bool return: {raw!r}")
+    return raw[0] != 0
 
 
 @dataclass
@@ -353,12 +364,23 @@ def axfer(
     return AssetTransferTxn(sender, sp, receiver, amount, asset_id, **kwargs)
 
 
-def claim_boxes(digest: bytes, src_app: int, nonce: int) -> list[bytes]:
-    return [
+def wallet_boxes(address: str) -> list[bytes]:
+    return [b"W" + encoding.decode_address(address), b"F" + encoding.decode_address(address)]
+
+
+def flag_box(address: str) -> bytes:
+    return b"F" + encoding.decode_address(address)
+
+
+def claim_boxes(digest: bytes, src_app: int, nonce: int, recipient: str | None = None) -> list[bytes]:
+    boxes = [
         b"G",
         b"C" + digest,
         b"N" + src_app.to_bytes(8, "big") + nonce.to_bytes(8, "big"),
     ]
+    if recipient:
+        boxes.extend(wallet_boxes(recipient))
+    return boxes
 
 
 def sign_transfer(
@@ -419,8 +441,20 @@ def advance_rounds(client: algod.AlgodClient, sk: str, rounds: int) -> None:
         send(client, PaymentTxn(addr, sp, addr, 0).sign(sk))
 
 
+def latest_timestamp(client: algod.AlgodClient) -> int:
+    last = client.status()["last-round"]
+    return int(client.block_info(last)["block"]["ts"])
+
+
 def next_transfer_box(app: BridgeApp) -> list[bytes]:
     return [b"T" + app.global_uint("outbound_nonce").to_bytes(8, "big")]
+
+
+def lock_boxes(app: BridgeApp, sender: str, recipient: str) -> list[bytes]:
+    boxes = next_transfer_box(app) + wallet_boxes(sender)
+    if recipient != sender:
+        boxes.extend(wallet_boxes(recipient))
+    return boxes
 
 
 def transfer_deadline(app: BridgeApp, nonce: int) -> int:
@@ -453,6 +487,20 @@ def accept_pending(guardians: Guardians, app: BridgeApp) -> bytes:
         app.global_uint("guardian_epoch") + 1,
         app.global_uint("rotation_nonce") + 1,
     )
+
+
+def set_timestamp_offset(clients: list[algod.AlgodClient], offset: int) -> None:
+    for client in clients:
+        client.set_timestamp_offset(offset)
+
+
+def freeze_time(clients: list[algod.AlgodClient]) -> None:
+    """Hold LatestTimestamp still so a filled hourly bucket cannot refill between calls."""
+    set_timestamp_offset(clients, 0)
+
+
+def unfreeze_time(clients: list[algod.AlgodClient]) -> None:
+    set_timestamp_offset(clients, 1)
 
 
 def advance_time(clients: list[algod.AlgodClient], sk: str, seconds: int) -> None:
