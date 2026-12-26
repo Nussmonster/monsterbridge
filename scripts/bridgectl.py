@@ -47,6 +47,16 @@ def submitter_key(config: dict) -> str:
     return mnemonic.to_private_key(os.environ[config["submitter_mnemonic_env"]])
 
 
+def pauser_key(config: dict) -> str | None:
+    env_name = config.get("pauser_mnemonic_env")
+    if not env_name:
+        return None
+    phrase = os.environ.get(env_name)
+    if not phrase:
+        return None
+    return mnemonic.to_private_key(phrase)
+
+
 def cmd_guardian(args: argparse.Namespace, config: dict) -> int:
     bridge = load_bridge(config)
     bridge.states()
@@ -67,6 +77,7 @@ def cmd_relay(args: argparse.Namespace, config: dict) -> int:
         submitter_key(config),
         int(config.get("min_relay_amount", 0)),
         load_monitor(config),
+        pauser_key(config),
     )
     while True:
         try:
@@ -88,6 +99,7 @@ def cmd_monitor(args: argparse.Namespace, config: dict) -> int:
             [http_fetch(u) for u in config["guardians"]],
             args.max_age,
             load_monitor(config),
+            pauser_key(config),
         )
         found = [vars(alert) for alert in alerts]
     except Exception as exc:  # noqa: BLE001

@@ -25,6 +25,7 @@ MSG_ACCEPT_GUARDIANS = 8
 MSG_SET_RECOVERY = 9
 MSG_FLAG_WALLET = 10
 MSG_UNFLAG_WALLET = 11
+MSG_CLEANUP_TRANSFER = 12
 TRANSFER_PAYLOAD_LENGTH = 10 + 1 + 8 + 8 + 32 + 32 + 8 * 6 + 32
 
 
@@ -120,7 +121,13 @@ def accept_extra(*, rotation_nonce: int, guardian_keys: bytes, threshold: int) -
     return _u64(rotation_nonce) + guardian_keys + _u64(threshold)
 
 
-def refund_extra(*, nonce: int, record: bytes) -> bytes:
+def refund_extra(*, nonce: int, record: bytes, refund_to: str) -> bytes:
+    if len(record) != 80:
+        raise ValueError("transfer record must be 80 bytes")
+    return _u64(nonce) + record + address_bytes(refund_to)
+
+
+def cleanup_extra(*, nonce: int, record: bytes) -> bytes:
     if len(record) != 80:
         raise ValueError("transfer record must be 80 bytes")
     return _u64(nonce) + record

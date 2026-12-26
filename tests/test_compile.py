@@ -47,6 +47,7 @@ def test_artifacts_exist_and_are_avm_teal() -> None:
             "set_recovery",
             "recovery_propose_rotation",
             "refund",
+            "cleanup_claimed_transfer",
         ):
             assert required in methods
 

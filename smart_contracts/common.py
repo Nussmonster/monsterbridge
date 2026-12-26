@@ -43,9 +43,13 @@ MSG_ACCEPT_GUARDIANS = 8
 MSG_SET_RECOVERY = 9
 MSG_FLAG_WALLET = 10
 MSG_UNFLAG_WALLET = 11
+MSG_CLEANUP_TRANSFER = 12
 
 # ~38 days at 3.3s/round. Bounds Global.round + timelock additions.
 MAX_TIMELOCK_ROUNDS = 1_000_000
+# Rotation proposals must expire within this many rounds of submission.
+# 30_000 rounds is about a day at 2.8s/round, matching the production timelock.
+MAX_PROPOSAL_LIFETIME_ROUNDS = 30_000
 # epoch_length is a timestamp window in seconds. 1_000_000s is about 11.5 days.
 MAX_EPOCH_LENGTH = 1_000_000
 # Production caps: $10.00 USDC at 6 decimals, refilled over one hour.
@@ -280,6 +284,28 @@ def take_refund(nonce: UInt64) -> tuple[Bytes, Account, UInt64]:
     assert Global.latest_timestamp > op.extract_uint64(record, 72), "transfer deadline not passed"
     assert op.Box.delete(key), "transfer box delete failed"
     return record, Account(op.extract(record, 0, 32)), op.extract_uint64(record, 64)
+
+
+@subroutine
+def take_claimed_transfer(nonce: UInt64) -> tuple[Bytes, Account]:
+    """Delete a claimed transfer record and return (record, sender).
+
+    Guardians must attest that the destination nonce was consumed. This
+    contract cannot see the other chain, so the quorum signature is the proof.
+    """
+    key = transfer_key(nonce)
+    record, exists = op.Box.get(key)
+    assert exists, "no claimed transfer"
+    assert op.Box.delete(key), "transfer box delete failed"
+    return record, Account(op.extract(record, 0, 32))
+
+
+@subroutine
+def refund_recipient(sender: Account, refund_to: Account) -> Account:
+    """Pay the original sender unless guardians attested a fallback address."""
+    if refund_to == Global.zero_address or refund_to == sender:
+        return sender
+    return refund_to
 
 
 @subroutine

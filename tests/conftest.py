@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import os
+
 import pytest
+
+os.environ.setdefault("MONSTERBRIDGE_ALLOW_INSECURE_LOCAL_SIGNER", "1")
 
 from tests.support import (
     ALGOD_DIR,

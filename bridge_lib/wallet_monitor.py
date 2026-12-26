@@ -63,6 +63,14 @@ class WalletMonitor:
         self._db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS attempts_dedupe ON attempts(dedupe) WHERE dedupe IS NOT NULL"
         )
+        self._db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS relayer_cursor (
+                source TEXT PRIMARY KEY,
+                settled_through INTEGER NOT NULL
+            )
+            """
+        )
         self._db.commit()
 
     def close(self) -> None:
@@ -182,3 +190,22 @@ class WalletMonitor:
                 f"wallet {wallet} is flagged: {record.reason} "
                 f"(attempted {record.attempted_total} at {record.flagged_at})"
             )
+
+    def relayer_cursor(self, source: str) -> int:
+        """Last nonce such that every nonce through it is settled, or -1."""
+        with self._lock:
+            row = self._db.execute(
+                "SELECT settled_through FROM relayer_cursor WHERE source = ?", (source,)
+            ).fetchone()
+            return int(row[0]) if row is not None else -1
+
+    def set_relayer_cursor(self, source: str, settled_through: int) -> None:
+        with self._lock:
+            self._db.execute(
+                """
+                INSERT INTO relayer_cursor(source, settled_through) VALUES (?, ?)
+                ON CONFLICT(source) DO UPDATE SET settled_through = excluded.settled_through
+                """,
+                (source, int(settled_through)),
+            )
+            self._db.commit()

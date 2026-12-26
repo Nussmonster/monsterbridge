@@ -57,6 +57,7 @@ class AdminAction:
     args: list = field(default_factory=list)
     payment: int | None = None
     boxes: list[bytes] = field(default_factory=lambda: [b"G"])
+    assets: list[int] = field(default_factory=list)
     # Acceptances are positional: every guardian signs, so no indices are sent.
     sends_indices: bool = True
 
@@ -161,10 +162,12 @@ def build(
         ready = int(state["unpause_ready_round"])
         if not ready:
             raise RuntimeError("no unpause has been proposed")
+        assets = [int(state["usdc_asset_id"])] if side.kind == "vault" else []
         return AdminAction(
             header + [f"can execute from round: {ready}"],
             digest(MSG_UNPAUSE, ready.to_bytes(8, "big")), current, supermajority,
             "execute_unpause(byte[],byte[])void",
+            assets=assets,
         )
     if action == "flag-wallet":
         extra = flag_wallet_extra(
@@ -233,4 +236,7 @@ def submit(side: Side, action: AdminAction, parts: list[dict], sk: str) -> dict:
     indices, signatures = combine(action, parts)
     args = [*action.args, *([indices] if action.sends_indices else []), signatures]
     accounts = [a for a in action.args if isinstance(a, str)]
-    return side.call(sk, action.method, args, payment=action.payment, boxes=action.boxes, accounts=accounts)
+    return side.call(
+        sk, action.method, args, payment=action.payment, boxes=action.boxes,
+        accounts=accounts, assets=action.assets,
+    )

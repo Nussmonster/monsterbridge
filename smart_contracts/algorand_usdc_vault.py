@@ -23,8 +23,10 @@ from smart_contracts.common import (
     FLAG_BOX_MBR,
     GUARDIAN_BOX,
     LOCK_BOX_MBR,
+    MAX_PROPOSAL_LIFETIME_ROUNDS,
     MSG_ACCEPT_GUARDIANS,
     MSG_CANCEL_ROTATE,
+    MSG_CLEANUP_TRANSFER,
     MSG_FLAG_WALLET,
     MSG_GUARDIAN_PROPOSE_UNPAUSE,
     MSG_REFUND,
@@ -53,6 +55,8 @@ from smart_contracts.common import (
     clear_wallet_flag,
     consume_claim,
     record_transfer,
+    refund_recipient,
+    take_claimed_transfer,
     take_refund,
     transfer_digest,
     validate_guardian_set,
@@ -83,6 +87,8 @@ class AlgorandUsdcVault(ARC4Contract):
         self.epoch_length = UInt64(0)
         self.epoch_start = UInt64(0)
         self.epoch_outflow = UInt64(0)
+        self.refund_epoch_start = UInt64(0)
+        self.refund_epoch_outflow = UInt64(0)
         self.timelock_rounds = UInt64(0)
         self.pending_ready_round = UInt64(0)
         self.pending_threshold = UInt64(0)
@@ -135,6 +141,7 @@ class AlgorandUsdcVault(ARC4Contract):
         self.wallet_hourly_cap = epoch_cap
         self.epoch_length = epoch_length
         self.epoch_start = Global.latest_timestamp
+        self.refund_epoch_start = Global.latest_timestamp
         self.timelock_rounds = timelock_rounds
         self.transfer_ttl = transfer_ttl
 
@@ -234,46 +241,95 @@ class AlgorandUsdcVault(ARC4Contract):
         return nonce
 
     @arc4.abimethod
-    def refund(self, nonce: UInt64, guardian_indices: Bytes, signatures: Bytes) -> None:
-        """Return an expired, never-claimed lock to the account that made it.
+    def refund(
+        self,
+        nonce: UInt64,
+        refund_to: Account,
+        guardian_indices: Bytes,
+        signatures: Bytes,
+    ) -> None:
+        """Return an expired, never-claimed lock.
+
+        Refunds remain available while the bridge is paused so an incident
+        cannot trap expired deposits. `refund_to` defaults to the original
+        sender when it is the zero address or the sender itself. A different
+        fallback must be attested by the guardian quorum, which is how an
+        opted-out sender still recovers the lock.
 
         The destination rejects the transfer after its deadline, so once guardians
         see that deadline pass there with the nonce unconsumed, it can never be
         claimed. This contract cannot see that itself, so a quorum must attest it.
         """
-        self._live_preamble()
+        self._admin_preamble()
         ensure_budget(20_000)
         assert self.bootstrapped == 1, "not bootstrapped"
         record, sender, amount = take_refund(nonce)
+        recipient = refund_recipient(sender, refund_to)
         assert_wallet_not_flagged(sender)
+        if recipient != sender:
+            assert_wallet_not_flagged(recipient)
         verify_m_of_n(
-            admin_digest(UInt64(MSG_REFUND), self.guardian_epoch, op.itob(nonce) + record),
+            admin_digest(
+                UInt64(MSG_REFUND),
+                self.guardian_epoch,
+                op.itob(nonce) + record + recipient.bytes,
+            ),
             guardian_indices,
             signatures,
             self.guardian_count,
             self.threshold,
         )
         apply_wallet_rate_limit(
-            sender, amount, self.wallet_hourly_cap, self.epoch_length
+            recipient, amount, self.wallet_hourly_cap, self.epoch_length
         )
-        self.epoch_start, self.epoch_outflow = apply_rate_limit(
+        self.refund_epoch_start, self.refund_epoch_outflow = apply_rate_limit(
             amount,
             self.per_tx_cap,
             self.epoch_cap,
             self.epoch_length,
-            self.epoch_start,
-            self.epoch_outflow,
+            self.refund_epoch_start,
+            self.refund_epoch_outflow,
         )
         self.total_locked = checked_sub(self.total_locked, amount)
         itxn.AssetTransfer(
             xfer_asset=Asset(self.usdc_asset_id),
-            asset_receiver=sender,
+            asset_receiver=recipient,
             asset_amount=amount,
             fee=0,
         ).submit()
         itxn.Payment(receiver=sender, amount=TRANSFER_BOX_MBR, fee=0).submit()
         self._assert_backing()
-        log(b"REFUND", op.itob(nonce))
+        log(b"REFUND", op.itob(nonce), recipient.bytes)
+
+    @arc4.abimethod
+    def cleanup_claimed_transfer(
+        self,
+        nonce: UInt64,
+        guardian_indices: Bytes,
+        signatures: Bytes,
+    ) -> None:
+        """Delete a claimed transfer box and return its MBR to the original sender.
+
+        Guardians sign only after they see the destination nonce consumed.
+        Deleting the box is the replay guard: a second cleanup finds nothing.
+        """
+        self._admin_preamble()
+        ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
+        record, sender = take_claimed_transfer(nonce)
+        verify_m_of_n(
+            admin_digest(
+                UInt64(MSG_CLEANUP_TRANSFER),
+                self.guardian_epoch,
+                op.itob(nonce) + record,
+            ),
+            guardian_indices,
+            signatures,
+            self.guardian_count,
+            self.threshold,
+        )
+        itxn.Payment(receiver=sender, amount=TRANSFER_BOX_MBR, fee=0).submit()
+        log(b"CLEANUP", op.itob(nonce))
 
     @arc4.abimethod
     def release(
@@ -417,6 +473,10 @@ class AlgorandUsdcVault(ARC4Contract):
             self.guardian_count,
             self.unpause_threshold,
         )
+        usdc = Asset(self.usdc_asset_id)
+        vault = Global.current_application_address
+        assert not usdc.frozen(vault), "vault frozen"
+        assert usdc.balance(vault) >= self.total_locked, "vault under-backed"
         self.paused = UInt64(0)
         self.unpause_ready_round = UInt64(0)
 
@@ -543,6 +603,7 @@ class AlgorandUsdcVault(ARC4Contract):
     ) -> None:
         ensure_budget(20_000)
         assert Global.round <= expiry_round, "rotation attestation expired"
+        assert expiry_round <= Global.round + MAX_PROPOSAL_LIFETIME_ROUNDS, "rotation expiry too far"
         self._queue_rotation(mbr_payment, new_guardian_keys, new_threshold, self.timelock_rounds)
         digest = admin_digest(
             UInt64(MSG_ROTATE),

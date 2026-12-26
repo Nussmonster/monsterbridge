@@ -8,6 +8,7 @@
   "voi": {"algod_url": "http://127.0.0.1:8081", "algod_token_env": "VOI_TOKEN", "app_id": 0},
   "guardians": ["https://guardian-1.example", "https://guardian-2.example", "https://guardian-3.example"],
   "submitter_mnemonic_env": "SUBMITTER_MNEMONIC",
+  "pauser_mnemonic_env": "PAUSER_MNEMONIC",
   "min_relay_amount": 1000000,
   "wallet_monitor_path": "wallet_monitor.sqlite",
   "signer": {
@@ -20,7 +21,11 @@
 }
 ```
 
-Secrets are read from the named environment variables and never from the file. Guardians need `signer`; relayers need `submitter_mnemonic_env`. The submitter account only pays fees, so keep its balance small.
+Secrets are read from the named environment variables and never from the file. Guardians need `signer`; relayers need `submitter_mnemonic_env`. The submitter account only pays fees, so keep its balance small. Relayers and the monitor also need `pauser_mnemonic_env` if they should pause the Voi bridge when the vault is impaired.
+
+Guardian HTTP authentication uses `MONSTERBRIDGE_GUARDIAN_TOKEN`. Binding a guardian to any non-loopback address requires that token. Relayers and the monitor send `Authorization: Bearer <token>` when it is set. Each client IP is limited to 60 requests per rolling 60 seconds, and request sockets time out after 10 seconds. Relayers refuse guardian replies larger than 64 KiB.
+
+The `insecure-local` signer is refused unless `MONSTERBRIDGE_ALLOW_INSECURE_LOCAL_SIGNER=1`. Production guardians must use PKCS#11.
 
 ## Guardian keys
 
@@ -47,7 +52,7 @@ Secrets are read from the named environment variables and never from the file. G
 
 Run this on both sides. Epochs are independent, so the order does not matter.
 
-1. `admin sign rotate --side vault --threshold 2 --expiry-round <round> --key ...` by a current quorum, then `admin submit` with the same arguments and `--signatures`.
+1. `admin sign rotate --side vault --threshold 2 --expiry-round <round> --key ...` by a current quorum, then `admin submit` with the same arguments and `--signatures`. Choose a short expiry, typically a few hundred to a few thousand rounds ahead. The contract rejects any `expiry_round` more than 30,000 rounds after the submission round.
 2. `admin sign accept-rotation --side vault` by **every** new guardian.
 3. Start the new guardian services and add their URLs to every relayer and monitor config. Leave the old services running.
 4. After the timelock, `admin submit accept-rotation --side vault --signatures ...`.
@@ -73,9 +78,11 @@ If recovery was disabled with the zero address, a lost quorum locks the funds pe
 python scripts/bridgectl.py --config config.json relay
 ```
 
-Run at least two, with different operators and submitter accounts. They need no coordination or stored state. A transfer that a relayer skips or misses can be submitted by anyone.
+Run at least two, with different operators and submitter accounts. Each relayer persists the last settled nonce cursor in `wallet_monitor_path`, so a restart continues from that cursor instead of rescanning from nonce 0. A transfer that a relayer skips or misses can still be submitted by anyone.
 
-Each pass claims open transfers, refunds expired ones, and calls `pause_if_impaired` if the vault is frozen or short of USDC. Relayers and guardians share `wallet_monitor_path`. Every observed, rejected, or reverted attempt is recorded. If a wallet's attempted total exceeds `$10` (`10_000_000` micro-USDC) in any rolling 3,600-second window, the wallet is flagged, a structured alert is logged, and further signatures or relays for that wallet are refused until the flag is cleared. A guardian quorum should also submit `flag_wallet` on both chains so the contracts reject the wallet even if a caller bypasses the relayer.
+Each pass claims open transfers, refunds expired ones, and calls `pause_if_impaired` if the vault is frozen or short of USDC. When vault impairment is detected, or the vault has already auto-paused for that reason, the relayer also pauses the Voi bridge with the configured pauser key. If no pauser key is configured, it logs a critical alert and leaves the Voi pause to an operator. Relayers and guardians share `wallet_monitor_path`. Every observed, rejected, or reverted attempt is recorded. If a wallet's attempted total exceeds `$10` (`10_000_000` micro-USDC) in any rolling 3,600-second window, the wallet is flagged, a structured alert is logged, and further signatures or relays for that wallet are refused until the flag is cleared. A guardian quorum should also submit `flag_wallet` on both chains so the contracts reject the wallet even if a caller bypasses the relayer.
+
+Expired transfers can still be refunded while either side is paused. After a claim, a guardian quorum should call `cleanup_claimed_transfer` so the source `T` box MBR returns to the original sender.
 
 ## Monitoring
 
@@ -87,7 +94,7 @@ It exits 0 when healthy, 1 on warnings, and 2 on critical alerts, including when
 
 | Alert | Action |
 | --- | --- |
-| `vault-impaired` | Pause the Voi bridge. See the next section. |
+| `vault-impaired` | The monitor pauses the Voi bridge when `pauser_mnemonic_env` is set. If it is not set, pause the Voi bridge yourself. See the next section. |
 | `unbacked-supply` | Pause both sides. Treat it as a guardian compromise. |
 | `no-quorum` | Restore guardians, or start a recovery rotation. |
 | `rotation-pending` | Confirm it was planned. Otherwise cancel it. |
@@ -102,9 +109,9 @@ It exits 0 when healthy, 1 on warnings, and 2 on critical alerts, including when
 Circle can freeze the vault or claw USDC back from it. No contract can prevent that. When it happens:
 
 1. A relayer, or anyone, calls `pause_if_impaired`. Guardians stop signing claims on both sides by themselves.
-2. The pauser pauses the Voi bridge.
+2. The relayer or monitor pauses the Voi bridge with the configured pauser key. If that key is not configured, the pauser must pause the Voi bridge immediately.
 3. Contact Circle. Arrange a contact and a documented compliance process before launch.
-4. After an unfreeze, or once missing USDC has been sent back to the vault address, unpause both sides.
+4. After an unfreeze, or once missing USDC has been sent back to the vault address, unpause both sides. Vault `execute_unpause` fails while the vault is still frozen or under-backed.
 
 While the vault is short, no release succeeds, so early redeemers cannot take what is left at others' expense. How a permanent loss is shared is a decision for the operator to publish before launch. These contracts do not implement a haircut.
 

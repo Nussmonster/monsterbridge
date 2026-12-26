@@ -17,7 +17,14 @@ from algosdk.transaction import (
 )
 from algosdk.v2client.algod import AlgodClient
 
-from bridge_lib.attestation import MSG_REFUND, admin_digest, refund_extra, transfer_digest
+from bridge_lib.attestation import (
+    MSG_CLEANUP_TRANSFER,
+    MSG_REFUND,
+    admin_digest,
+    cleanup_extra,
+    refund_extra,
+    transfer_digest,
+)
 
 WALLET_BUCKET_BOX_MBR = 2_500 + 400 * (1 + 32 + 16)
 CLAIM_BOX_MBR = 25_800 + WALLET_BUCKET_BOX_MBR
@@ -242,13 +249,25 @@ class Bridge:
             guardian_epoch=dst_state["guardian_epoch"],
         )
 
-    def refund_digest(self, src: Side, src_state: dict, transfer: Transfer) -> bytes:
+    def refund_digest(
+        self, src: Side, src_state: dict, transfer: Transfer, refund_to: str | None = None
+    ) -> bytes:
+        recipient = refund_to or transfer.sender
         return admin_digest(
             action=MSG_REFUND,
             genesis_hash=src_state["local_genesis"],
             app_id=src.app_id,
             guardian_epoch=src_state["guardian_epoch"],
-            extra=refund_extra(nonce=transfer.nonce, record=transfer.record),
+            extra=refund_extra(nonce=transfer.nonce, record=transfer.record, refund_to=recipient),
+        )
+
+    def cleanup_digest(self, src: Side, src_state: dict, transfer: Transfer) -> bytes:
+        return admin_digest(
+            action=MSG_CLEANUP_TRANSFER,
+            genesis_hash=src_state["local_genesis"],
+            app_id=src.app_id,
+            guardian_epoch=src_state["guardian_epoch"],
+            extra=cleanup_extra(nonce=transfer.nonce, record=transfer.record),
         )
 
     def submit_claim(
@@ -274,12 +293,30 @@ class Bridge:
     def submit_refund(
         self, sk: str, src: Side, src_state: dict,
         transfer: Transfer, indices: bytes, signatures: bytes,
+        refund_to: str | None = None,
+    ) -> dict:
+        recipient = refund_to or transfer.sender
+        accounts = [transfer.sender]
+        boxes = [b"G", b"T" + _u64(transfer.nonce), *wallet_boxes(transfer.sender)]
+        if recipient != transfer.sender:
+            accounts.append(recipient)
+            boxes.extend(wallet_boxes(recipient))
+        return src.call(
+            sk,
+            "refund(uint64,address,byte[],byte[])void",
+            [transfer.nonce, recipient, indices, signatures],
+            boxes=boxes,
+            assets=[src.asset_id(src_state)],
+            accounts=accounts,
+        )
+
+    def submit_cleanup(
+        self, sk: str, src: Side, transfer: Transfer, indices: bytes, signatures: bytes,
     ) -> dict:
         return src.call(
             sk,
-            "refund(uint64,byte[],byte[])void",
+            "cleanup_claimed_transfer(uint64,byte[],byte[])void",
             [transfer.nonce, indices, signatures],
-            boxes=[b"G", b"T" + _u64(transfer.nonce), *wallet_boxes(transfer.sender)],
-            assets=[src.asset_id(src_state)],
+            boxes=[b"G", b"T" + _u64(transfer.nonce)],
             accounts=[transfer.sender],
         )

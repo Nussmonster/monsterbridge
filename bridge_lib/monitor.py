@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 
 from bridge_lib.chain import Bridge
 from bridge_lib.guardian import HEALTH_PREFIX, REFUND_MARGIN_SECONDS
-from bridge_lib.relayer import Fetch, open_transfers
+from bridge_lib.relayer import Fetch, open_transfers, pause_voi_if_needed
 from bridge_lib.wallet_monitor import WalletMonitor
 
 
@@ -42,6 +42,7 @@ def check(
     guardians: list[Fetch],
     max_age_seconds: int = 3_600,
     wallet_monitor: WalletMonitor | None = None,
+    pauser_sk: str | None = None,
 ) -> list[Alert]:
     alerts: list[Alert] = []
 
@@ -52,6 +53,8 @@ def check(
     impairment = bridge.vault_impairment(vault_state)
     if impairment:
         add("critical", "vault-impaired", f"{impairment}; pause the Voi bridge")
+        pause_voi_if_needed(bridge, pauser_sk, impairment)
+        voi_state = bridge.voi.state()
 
     # Locks precede mints and burns precede releases, so this never holds in
     # normal operation. Confirm on a second read to rule out a torn one.

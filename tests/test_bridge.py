@@ -73,8 +73,8 @@ WALLET_HOURLY_CAP = 10_000_000
 EPOCH_LENGTH = 3_600
 TIMELOCK = 4
 THRESHOLD = 2
-VAULT_SCHEMA_INTS = 24
-VOI_SCHEMA_INTS = 25
+VAULT_SCHEMA_INTS = 26
+VOI_SCHEMA_INTS = 27
 SCHEMA_BYTES = 5
 TRANSFER_TTL = 3_600
 WALLET_BUCKET_BOX_MBR = 2_500 + 400 * (1 + 32 + 16)
@@ -740,6 +740,7 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
             "execute_unpause(byte[],byte[])void",
             [idx, sigs],
             boxes=[b"G"],
+            foreign_assets=[env["usdc"]],
         ),
         "timelock",
     )
@@ -751,6 +752,7 @@ def test_rate_limit_pause_unpause_rotation_and_supply(env):
         "execute_unpause(byte[],byte[])void",
         [idx, sigs],
         boxes=[b"G"],
+        foreign_assets=[env["usdc"]],
     )
     call_app(voi_client, env["pauser_sk"], env["voi"], "propose_unpause()void", [])
     voi_ready = env["voi"].global_uint("unpause_ready_round")
@@ -1062,6 +1064,7 @@ def test_mb05_guardian_recovery_when_pauser_hostile(env):
         "execute_unpause(byte[],byte[])void",
         [uidx, usigs],
         boxes=[b"G"],
+        foreign_assets=[env["usdc"]],
     )
     assert vault.global_uint("paused") == 0
 
