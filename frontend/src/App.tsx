@@ -4,10 +4,11 @@ import { WalletModal } from './components/WalletModal'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { BridgePanel } from './components/BridgePanel'
 import { ClaimPanel } from './components/ClaimPanel'
+import { RefundPanel } from './components/RefundPanel'
 import { StatusPanel } from './components/StatusPanel'
 import { useAppState } from './state/AppState'
 
-type Tab = 'bridge' | 'claim' | 'status'
+type Tab = 'bridge' | 'claim' | 'refund' | 'status'
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('bridge')
@@ -29,6 +30,7 @@ export default function App() {
             [
               ['bridge', 'Bridge'],
               ['claim', 'Claim / Attestation'],
+              ['refund', 'Refund'],
               ['status', 'Security status'],
             ] as Array<[Tab, string]>
           ).map(([id, label]) => (
@@ -44,6 +46,7 @@ export default function App() {
         </nav>
         {tab === 'bridge' ? <BridgePanel /> : null}
         {tab === 'claim' ? <ClaimPanel /> : null}
+        {tab === 'refund' ? <RefundPanel /> : null}
         {tab === 'status' ? <StatusPanel /> : null}
         {tab !== 'status' ? <StatusPanel /> : null}
       </main>

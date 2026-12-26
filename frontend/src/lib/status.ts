@@ -136,3 +136,73 @@ export function getterOrGlobal(
   const global = status.globals[globalKey]
   return typeof global === 'bigint' ? global : null
 }
+
+function globalBytes(status: ContractStatus | null, key: string): Uint8Array | null {
+  const value = status?.globals[key]
+  return value instanceof Uint8Array ? value : null
+}
+
+function bytesEqual(a: Uint8Array | null, b: Uint8Array | null): boolean {
+  if (!a || !b || a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i += 1) diff |= a[i]! ^ b[i]!
+  return diff === 0
+}
+
+export type PairingCheck = { ok: true } | { ok: false; mismatches: string[] }
+
+export function checkPairedApps(args: {
+  vault: ContractStatus | null
+  voi: ContractStatus | null
+  vaultAppId: number | null
+  voiAppId: number | null
+  configuredUsdcAssetId: bigint | null
+}): PairingCheck {
+  const mismatches: string[] = []
+  if (!args.vaultAppId || !args.voiAppId) {
+    return { ok: false, mismatches: ['Configure both the Algorand vault and Voi bridge App IDs'] }
+  }
+  if (!args.vault || (args.vault.error && Object.keys(args.vault.globals).length === 0)) {
+    mismatches.push('Algorand vault status is unavailable')
+  }
+  if (!args.voi || (args.voi.error && Object.keys(args.voi.globals).length === 0)) {
+    mismatches.push('Voi bridge status is unavailable')
+  }
+  if (mismatches.length > 0) return { ok: false, mismatches }
+
+  const vaultPeer = getterOrGlobal(args.vault, 'get_peer_app_id', 'peer_app_id')
+  const voiPeer = getterOrGlobal(args.voi, 'get_peer_app_id', 'peer_app_id')
+  if (vaultPeer !== BigInt(args.voiAppId)) {
+    mismatches.push(`Vault peer_app_id ${vaultPeer ?? 'missing'} does not match configured Voi app ${args.voiAppId}`)
+  }
+  if (voiPeer !== BigInt(args.vaultAppId)) {
+    mismatches.push(`Voi bridge peer_app_id ${voiPeer ?? 'missing'} does not match configured vault app ${args.vaultAppId}`)
+  }
+
+  const vaultLocal = globalBytes(args.vault, 'local_genesis')
+  const vaultPeerGenesis = globalBytes(args.vault, 'peer_genesis')
+  const voiLocal = globalBytes(args.voi, 'local_genesis')
+  const voiPeerGenesis = globalBytes(args.voi, 'peer_genesis')
+  if (!bytesEqual(vaultLocal, voiPeerGenesis)) {
+    mismatches.push('Vault local genesis hash does not match the Voi bridge peer genesis hash')
+  }
+  if (!bytesEqual(vaultPeerGenesis, voiLocal)) {
+    mismatches.push('Vault peer genesis hash does not match the Voi bridge local genesis hash')
+  }
+
+  const vaultUsdc = typeof args.vault?.globals.usdc_asset_id === 'bigint' ? args.vault.globals.usdc_asset_id : null
+  const voiUsdc =
+    typeof args.voi?.globals.peer_usdc_asset_id === 'bigint' ? args.voi.globals.peer_usdc_asset_id : null
+  if (vaultUsdc === null || voiUsdc === null || vaultUsdc !== voiUsdc) {
+    mismatches.push(
+      `Algorand USDC asset ID mismatch: vault ${vaultUsdc ?? 'missing'} vs Voi peer ${voiUsdc ?? 'missing'}`,
+    )
+  }
+  if (args.configuredUsdcAssetId !== null && vaultUsdc !== null && vaultUsdc !== args.configuredUsdcAssetId) {
+    mismatches.push(
+      `Configured USDC asset ID ${args.configuredUsdcAssetId} does not match the vault asset ${vaultUsdc}`,
+    )
+  }
+
+  return mismatches.length === 0 ? { ok: true } : { ok: false, mismatches }
+}

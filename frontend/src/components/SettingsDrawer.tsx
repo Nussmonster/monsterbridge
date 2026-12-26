@@ -1,3 +1,4 @@
+import { isOfficialUsdcPinned } from '../lib/config'
 import { useAppState } from '../state/AppState'
 
 export function SettingsDrawer() {
@@ -28,8 +29,13 @@ export function SettingsDrawer() {
             onChange={(voiAppId) => setConfig({ ...config, voiAppId })}
           />
           <Field
-            label="Algorand USDC asset ID"
+            label={
+              isOfficialUsdcPinned(config.environment)
+                ? 'Algorand USDC asset ID (pinned for this network)'
+                : 'Algorand USDC asset ID'
+            }
             value={config.usdcAssetId}
+            readOnly={isOfficialUsdcPinned(config.environment)}
             onChange={(usdcAssetId) => setConfig({ ...config, usdcAssetId })}
           />
           <Field
@@ -83,17 +89,21 @@ function Field({
   label,
   value,
   onChange,
+  readOnly = false,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
+  readOnly?: boolean
 }) {
   return (
     <label className="grid gap-1 text-sm">
       <span className="text-[var(--muted)]">{label}</span>
       <input
-        className="rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-2"
+        className="rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-2 disabled:opacity-70"
         value={value}
+        readOnly={readOnly}
+        disabled={readOnly}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>

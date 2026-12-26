@@ -1,6 +1,7 @@
 import algosdk from 'algosdk'
 import { decodeGlobalState, getAbiMethod, vaultSpec, voiSpec, type Arc56Spec } from './arc56'
-import { transferBoxRef, vaultClaimBoxes, voiClaimBoxes } from './boxes'
+import { guardianBoxRef, transferBoxRef, vaultClaimBoxes, voiClaimBoxes } from './boxes'
+import type { RefundAttestation } from './refund'
 import { transferDigest, type AttestationPayload } from './attestation'
 import { CLAIM_APP_FEE, CLAIM_BOX_MBR, TRANSFER_BOX_MBR } from './protocol'
 import { asSafeNumber } from './bytes'
@@ -210,6 +211,36 @@ export async function buildReleaseGroup(args: {
     payload: args.payload,
     foreignAssetId: args.usdcAssetId,
   })
+}
+
+export async function buildRefundGroup(args: {
+  client: algosdk.Algodv2
+  signer: SignerBundle
+  appId: number
+  spec: typeof vaultSpec
+  assetId: bigint
+  sender: string
+  attestation: RefundAttestation
+}): Promise<algosdk.AtomicTransactionComposer> {
+  const suggestedParams = await args.client.getTransactionParams().do()
+  const method = getAbiMethod(args.spec, 'refund')
+  const atc = new algosdk.AtomicTransactionComposer()
+  atc.addMethodCall({
+    appID: args.appId,
+    method,
+    methodArgs: [
+      asSafeNumber(args.attestation.nonce, 'nonce'),
+      args.attestation.guardianIndices,
+      args.attestation.signatures,
+    ],
+    sender: args.signer.sender,
+    signer: args.signer.signer,
+    suggestedParams: withFee(suggestedParams, CLAIM_APP_FEE),
+    boxes: [guardianBoxRef(args.spec, args.appId), transferBoxRef(args.appId, args.attestation.nonce)],
+    appForeignAssets: [asSafeNumber(args.assetId, 'asset id')],
+    appAccounts: [args.sender],
+  })
+  return atc
 }
 
 export async function executeGroup(

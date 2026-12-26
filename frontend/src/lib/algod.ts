@@ -41,6 +41,23 @@ export async function latestTimestamp(client: algosdk.Algodv2): Promise<bigint> 
   return BigInt(timestamp)
 }
 
+export async function readTransferRecord(
+  client: algosdk.Algodv2,
+  appId: number,
+  boxName: Uint8Array,
+): Promise<Uint8Array> {
+  const box = await client.getApplicationBoxByName(appId, boxName).do()
+  const value = box.value
+  if (value instanceof Uint8Array) return value
+  if (typeof value === 'string') {
+    const binary = atob(value)
+    const out = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i)
+    return out
+  }
+  throw new Error('algod returned an empty transfer box')
+}
+
 export async function assetHolding(
   client: algosdk.Algodv2,
   address: string,

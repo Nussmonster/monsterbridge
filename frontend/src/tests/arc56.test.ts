@@ -76,6 +76,7 @@ describe('committed ARC-56 specs', () => {
       'deposit',
       'algorand_recipient',
     ])
+    expect(methodSignature(getArc56Method(vaultSpec, 'refund'))).toBe('refund(uint64,byte[],byte[])void')
     expect(getAbiMethod(vaultSpec, 'lock').getSelector().length).toBe(4)
     expect(getAbiMethod(voiSpec, 'mint').getSelector().length).toBe(4)
   })

@@ -6,7 +6,7 @@ import { assetHolding, clientFor } from '../lib/algod'
 import { validateBridgePreconditions } from '../lib/caps'
 import { parseAssetId, localRpcMap } from '../lib/config'
 import { buildBurnGroup, buildLockGroup, buildOptInTxn, executeGroup } from '../lib/contracts'
-import { getterOrGlobal } from '../lib/status'
+import { checkPairedApps, getterOrGlobal } from '../lib/status'
 import { useAppState } from '../state/AppState'
 
 type Direction = 'onramp' | 'offramp'
@@ -28,6 +28,7 @@ export function BridgePanel() {
   const [recipient, setRecipient] = useState('')
   const [optedIn, setOptedIn] = useState<boolean | null>(null)
   const [holding, setHolding] = useState<bigint | null>(null)
+  const [recipientOptedIn, setRecipientOptedIn] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -35,10 +36,23 @@ export function BridgePanel() {
   const sourceStatus = direction === 'onramp' ? vaultStatus : voiStatus
   const sourceAppId = direction === 'onramp' ? vaultAppId : voiAppId
   const sourceChain = direction === 'onramp' ? 'algorand' : 'voi'
+  const destChain = direction === 'onramp' ? 'voi' : 'algorand'
   const assetId =
     direction === 'onramp'
       ? parseAssetId(config.usdcAssetId)
       : getterOrGlobal(voiStatus, 'get_bridged_asset_id', 'bridged_asset_id') ?? parseAssetId(config.busdcAssetId)
+  const destAssetId =
+    direction === 'onramp'
+      ? getterOrGlobal(voiStatus, 'get_bridged_asset_id', 'bridged_asset_id') ?? parseAssetId(config.busdcAssetId)
+      : parseAssetId(config.usdcAssetId)
+
+  const pairing = checkPairedApps({
+    vault: vaultStatus,
+    voi: voiStatus,
+    vaultAppId,
+    voiAppId,
+    configuredUsdcAssetId: parseAssetId(config.usdcAssetId),
+  })
 
   const parsedAmount = useMemo(() => {
     try {
@@ -80,9 +94,32 @@ export function BridgePanel() {
     }
   }, [activeAddress, assetId, config, sourceChain])
 
+  useEffect(() => {
+    let cancelled = false
+    async function loadRecipientOptIn() {
+      const recipientCheck = validateRecipient(recipient)
+      if (!recipientCheck.ok || !destAssetId) {
+        setRecipientOptedIn(null)
+        return
+      }
+      try {
+        const client = clientFor(config.environment, destChain, localRpcMap(config))
+        const result = await assetHolding(client, recipientCheck.address, destAssetId)
+        if (!cancelled) setRecipientOptedIn(result.optedIn)
+      } catch {
+        if (!cancelled) setRecipientOptedIn(null)
+      }
+    }
+    void loadRecipientOptIn()
+    return () => {
+      cancelled = true
+    }
+  }, [recipient, destAssetId, destChain, config])
+
+  const configureNotice = !vaultAppId || !voiAppId || !activeAddress
   const precheck = (() => {
-    if (!sourceAppId) return 'Configure App IDs / Connect Wallet'
-    if (!activeAddress) return 'Configure App IDs / Connect Wallet'
+    if (configureNotice) return 'Configure App IDs / Connect Wallet'
+    if (!pairing.ok) return pairing.mismatches[0] ?? 'Paired app configuration mismatch'
     if (!parsedAmount) return amount.trim() ? 'Enter a valid 6-decimal USDC amount' : 'Enter an amount'
     const recipientCheck = validateRecipient(recipient)
     if (!recipientCheck.ok) return recipientCheck.error
@@ -97,6 +134,9 @@ export function BridgePanel() {
     if (!check.ok) return check.error
     if (optedIn === false) return 'Opt in to the source asset before bridging'
     if (holding !== null && parsedAmount > holding) return 'Amount exceeds wallet asset balance'
+    if (recipientOptedIn === false) {
+      return `Destination recipient is not opted into ${direction === 'onramp' ? 'Voi bUSDC' : 'Algorand USDC'}`
+    }
     return null
   })()
 
@@ -169,11 +209,18 @@ export function BridgePanel() {
           Voi bUSDC → Algorand USDC
         </DirectionButton>
       </div>
-      {!sourceAppId || !activeAddress ? (
-        <EmptyState
-          text="Configure App IDs / Connect Wallet"
-          onConfigure={() => setSettingsOpen(true)}
-        />
+      {configureNotice ? (
+        <EmptyState text="Configure App IDs / Connect Wallet" onConfigure={() => setSettingsOpen(true)} />
+      ) : null}
+      {!pairing.ok && vaultAppId && voiAppId ? (
+        <div className="mb-4 rounded-xl border border-[var(--danger)] p-3 text-sm text-[var(--danger)]">
+          <p className="font-medium">Paired app mismatch. Lock and Burn are disabled.</p>
+          <ul className="mt-2 list-disc pl-5">
+            {pairing.mismatches.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       <div className="grid gap-4">
         <label className="grid gap-1 text-sm">
@@ -201,7 +248,11 @@ export function BridgePanel() {
         </label>
         <div className="rounded-xl border border-[var(--line)] p-3 text-sm text-[var(--muted)]">
           <div>Wallet asset balance: {holding === null ? '—' : formatMicroUsdc(holding)}</div>
-          <div>Opt-in: {optedIn === null ? 'unknown' : optedIn ? 'yes' : 'required'}</div>
+          <div>Source opt-in: {optedIn === null ? 'unknown' : optedIn ? 'yes' : 'required'}</div>
+          <div>
+            Destination recipient opt-in:{' '}
+            {recipientOptedIn === null ? 'unknown' : recipientOptedIn ? 'yes' : 'required'}
+          </div>
           <div>
             Live per_tx_cap:{' '}
             {sourceStatus
@@ -210,6 +261,12 @@ export function BridgePanel() {
           </div>
           <div>Transfer box MBR: 0.038100 {direction === 'onramp' ? 'ALGO' : 'VOI'} (38,100 micro-units)</div>
         </div>
+        {recipientOptedIn === false ? (
+          <p className="text-sm text-[var(--danger)]">
+            The destination recipient is not opted into {direction === 'onramp' ? 'bUSDC on Voi' : 'USDC on Algorand'}.
+            Mint or release will fail until that account opts in, and the transfer can stall until refund.
+          </p>
+        ) : null}
         {optedIn === false ? (
           <button
             className="rounded-lg border border-[var(--voi)] px-4 py-2 text-sm text-[var(--voi)]"
@@ -220,7 +277,9 @@ export function BridgePanel() {
             Opt in to {direction === 'onramp' ? 'USDC' : 'bUSDC'}
           </button>
         ) : null}
-        {precheck ? <p className="text-sm text-[var(--voi)]">{precheck}</p> : null}
+        {precheck && precheck !== 'Configure App IDs / Connect Wallet' ? (
+          <p className="text-sm text-[var(--voi)]">{precheck}</p>
+        ) : null}
         {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
         {message ? <p className="text-sm text-[var(--ok)]">{message}</p> : null}
         <button

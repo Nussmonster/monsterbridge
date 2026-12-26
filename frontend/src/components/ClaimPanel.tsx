@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useWallet } from '@txnlab/use-wallet-react'
 import { formatMicroUsdc } from '../lib/amounts'
 import { bytesToBase64, bytesToHex } from '../lib/bytes'
@@ -35,6 +35,17 @@ export function ClaimPanel() {
   const busdc =
     getterOrGlobal(voiStatus, 'get_bridged_asset_id', 'bridged_asset_id') ?? parseAssetId(config.busdcAssetId)
   const usdc = parseAssetId(config.usdcAssetId)
+
+  useEffect(() => {
+    setInspection(null)
+    setErrors([])
+    setMessage(null)
+    if (raw.trim()) {
+      void inspect(raw)
+    }
+    // Re-run or clear whenever claim direction, network, or App IDs change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, config.environment, vaultAppId, voiAppId, config.usdcAssetId, config.busdcAssetId])
 
   const inspect = async (text: string) => {
     setMessage(null)

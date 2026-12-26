@@ -15,7 +15,9 @@ import {
   loadConfig,
   localRpcMap,
   parseAppId,
+  pinOfficialUsdc,
   saveConfig,
+  sanitizeConfig,
   type AppConfig,
 } from '../lib/config'
 import { networkId, type ChainId, type EnvironmentId } from '../lib/networks'
@@ -60,8 +62,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const voiAppId = parseAppId(config.voiAppId)
 
   const setConfig = useCallback((next: AppConfig) => {
-    setConfigState(next)
-    saveConfig(next)
+    const sanitized = pinOfficialUsdc(sanitizeConfig(next) ?? next)
+    setConfigState(sanitized)
+    saveConfig(sanitized)
   }, [])
 
   const refreshStatus = useCallback(async () => {

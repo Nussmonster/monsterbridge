@@ -35,6 +35,10 @@ function envAppId(environment: EnvironmentId, chain: 'vault' | 'voi'): string {
   return (key || '').trim()
 }
 
+export function isOfficialUsdcPinned(environment: EnvironmentId): boolean {
+  return environment === 'testnet' || environment === 'mainnet'
+}
+
 export function defaultUsdcAssetId(environment: EnvironmentId): string {
   if (environment === 'mainnet') return ALGORAND_MAINNET_USDC.toString()
   if (environment === 'testnet') return ALGORAND_TESTNET_USDC.toString()
@@ -53,29 +57,108 @@ export function defaultConfig(environment: EnvironmentId = envDefaultEnvironment
   }
 }
 
+function isEnvironmentId(value: unknown): value is EnvironmentId {
+  return value === 'testnet' || value === 'mainnet' || value === 'localnet'
+}
+
+function asOptionalId(value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return ''
+  if (typeof value !== 'string' && typeof value !== 'number') return null
+  const text = String(value).trim()
+  if (text === '') return ''
+  return /^[1-9][0-9]*$/.test(text) ? text : null
+}
+
+function asRpcUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null
+  try {
+    const parsed = new URL(value.trim())
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+    return value.trim()
+  } catch {
+    return null
+  }
+}
+
+function asToken(value: unknown): string | null {
+  return typeof value === 'string' ? value : null
+}
+
+function asPort(value: unknown): string | null {
+  if (value === undefined || value === null) return ''
+  if (typeof value !== 'string' && typeof value !== 'number') return null
+  return String(value)
+}
+
+function sanitizeRpc(value: unknown, fallback: RpcEndpoint): RpcEndpoint | null {
+  if (value === undefined) return fallback
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const baseServer = record.baseServer === undefined ? fallback.baseServer : asRpcUrl(record.baseServer)
+  const token = record.token === undefined ? fallback.token : asToken(record.token)
+  const port = record.port === undefined ? fallback.port : asPort(record.port)
+  if (baseServer === null || token === null || port === null) return null
+  return { baseServer, token, port }
+}
+
+export function pinOfficialUsdc(config: AppConfig): AppConfig {
+  if (!isOfficialUsdcPinned(config.environment)) return config
+  return { ...config, usdcAssetId: defaultUsdcAssetId(config.environment) }
+}
+
+export function sanitizeConfig(input: unknown, fallback: AppConfig = defaultConfig()): AppConfig | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null
+  const record = input as Record<string, unknown>
+  const environment = record.environment === undefined ? fallback.environment : record.environment
+  if (!isEnvironmentId(environment)) return null
+  const defaults = defaultConfig(environment)
+  const vaultAppId = record.vaultAppId === undefined ? defaults.vaultAppId : asOptionalId(record.vaultAppId)
+  const voiAppId = record.voiAppId === undefined ? defaults.voiAppId : asOptionalId(record.voiAppId)
+  const busdcAssetId = record.busdcAssetId === undefined ? defaults.busdcAssetId : asOptionalId(record.busdcAssetId)
+  const usdcAssetId = isOfficialUsdcPinned(environment)
+    ? defaultUsdcAssetId(environment)
+    : record.usdcAssetId === undefined
+      ? defaults.usdcAssetId
+      : asOptionalId(record.usdcAssetId)
+  const localAlgorand = sanitizeRpc(record.localAlgorand, defaults.localAlgorand)
+  const localVoi = sanitizeRpc(record.localVoi, defaults.localVoi)
+  if (
+    vaultAppId === null ||
+    voiAppId === null ||
+    busdcAssetId === null ||
+    usdcAssetId === null ||
+    localAlgorand === null ||
+    localVoi === null
+  ) {
+    return null
+  }
+  return pinOfficialUsdc({
+    environment,
+    vaultAppId,
+    voiAppId,
+    usdcAssetId,
+    busdcAssetId,
+    localAlgorand,
+    localVoi,
+  })
+}
+
 export function loadConfig(): AppConfig {
   const fallback = defaultConfig()
   if (typeof localStorage === 'undefined') return fallback
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback
-    const parsed = JSON.parse(raw) as Partial<AppConfig>
-    const environment = parsed.environment ?? fallback.environment
-    const defaults = defaultConfig(environment)
-    return {
-      ...defaults,
-      ...parsed,
-      environment,
-      localAlgorand: { ...defaults.localAlgorand, ...parsed.localAlgorand },
-      localVoi: { ...defaults.localVoi, ...parsed.localVoi },
-    }
+    const parsed: unknown = JSON.parse(raw)
+    return sanitizeConfig(parsed, fallback) ?? fallback
   } catch {
     return fallback
   }
 }
 
 export function saveConfig(config: AppConfig): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(config))
+  const sanitized = sanitizeConfig(config) ?? defaultConfig(config.environment)
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized))
 }
 
 export function parseAppId(value: string): number | null {

@@ -6,6 +6,7 @@
 export const PROTOCOL_TAG = 'VOIUSDCBR1'
 export const PROTOCOL_VERSION = 1
 export const MSG_TRANSFER = 1n
+export const MSG_REFUND = 7n
 export const USDC_DECIMALS = 6
 export const USDC_SCALE = 1_000_000n
 export const UINT64_MAX = 0xffffffffffffffffn
