@@ -3,10 +3,12 @@ import { useWallet } from '@txnlab/use-wallet-react'
 import { parseUsdcToMicro, formatMicroUsdc } from '../lib/amounts'
 import { validateRecipient } from '../lib/address'
 import { assetHolding, clientFor } from '../lib/algod'
-import { validateBridgePreconditions } from '../lib/caps'
+import { formatEpochLength, validateBridgePreconditions } from '../lib/caps'
 import { parseAssetId, localRpcMap } from '../lib/config'
 import { buildBurnGroup, buildLockGroup, buildOptInTxn, executeGroup } from '../lib/contracts'
-import { checkPairedApps, getterOrGlobal } from '../lib/status'
+import { LOCK_BOX_MBR } from '../lib/protocol'
+import { checkPairedApps, getterOrGlobal, readIsWalletFlagged } from '../lib/status'
+import { vaultSpec, voiSpec } from '../lib/arc56'
 import { useAppState } from '../state/AppState'
 
 type Direction = 'onramp' | 'offramp'
@@ -29,14 +31,18 @@ export function BridgePanel() {
   const [optedIn, setOptedIn] = useState<boolean | null>(null)
   const [holding, setHolding] = useState<bigint | null>(null)
   const [recipientOptedIn, setRecipientOptedIn] = useState<boolean | null>(null)
+  const [recipientFlagged, setRecipientFlagged] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const sourceStatus = direction === 'onramp' ? vaultStatus : voiStatus
+  const destStatus = direction === 'onramp' ? voiStatus : vaultStatus
   const sourceAppId = direction === 'onramp' ? vaultAppId : voiAppId
   const sourceChain = direction === 'onramp' ? 'algorand' : 'voi'
   const destChain = direction === 'onramp' ? 'voi' : 'algorand'
+  const sourceSpec = direction === 'onramp' ? vaultSpec : voiSpec
+  const walletFlagged = Boolean(sourceStatus?.walletFlagged || destStatus?.walletFlagged)
   const assetId =
     direction === 'onramp'
       ? parseAssetId(config.usdcAssetId)
@@ -116,6 +122,28 @@ export function BridgePanel() {
     }
   }, [recipient, destAssetId, destChain, config])
 
+  useEffect(() => {
+    let cancelled = false
+    async function loadRecipientFlag() {
+      const recipientCheck = validateRecipient(recipient)
+      if (!recipientCheck.ok || !sourceAppId) {
+        setRecipientFlagged(null)
+        return
+      }
+      try {
+        const client = clientFor(config.environment, sourceChain, localRpcMap(config))
+        const flagged = await readIsWalletFlagged(client, sourceSpec, sourceAppId, recipientCheck.address)
+        if (!cancelled) setRecipientFlagged(flagged)
+      } catch {
+        if (!cancelled) setRecipientFlagged(null)
+      }
+    }
+    void loadRecipientFlag()
+    return () => {
+      cancelled = true
+    }
+  }, [recipient, sourceAppId, sourceChain, sourceSpec, config])
+
   const configureNotice = !vaultAppId || !voiAppId || !activeAddress
   const precheck = (() => {
     if (configureNotice) return 'Configure App IDs / Connect Wallet'
@@ -127,9 +155,12 @@ export function BridgePanel() {
     const check = validateBridgePreconditions({
       amount: parsedAmount,
       perTxCap: getterOrGlobal(sourceStatus, 'get_per_tx_cap', 'per_tx_cap') ?? 0n,
+      walletHourlyCap: getterOrGlobal(sourceStatus, 'get_wallet_hourly_cap', 'wallet_hourly_cap') ?? 0n,
       paused: (getterOrGlobal(sourceStatus, 'get_paused', 'paused') ?? 1n) !== 0n,
       bootstrapped: (getterOrGlobal(sourceStatus, 'get_bootstrapped', 'bootstrapped') ?? 0n) !== 0n,
       peerAppId: getterOrGlobal(sourceStatus, 'get_peer_app_id', 'peer_app_id') ?? 0n,
+      walletFlagged,
+      recipientFlagged: recipientFlagged === true,
     })
     if (!check.ok) return check.error
     if (optedIn === false) return 'Opt in to the source asset before bridging'
@@ -259,8 +290,36 @@ export function BridgePanel() {
               ? formatMicroUsdc(getterOrGlobal(sourceStatus, 'get_per_tx_cap', 'per_tx_cap') ?? 0n)
               : '—'}
           </div>
-          <div>Transfer box MBR: 0.038100 {direction === 'onramp' ? 'ALGO' : 'VOI'} (38,100 micro-units)</div>
+          <div>
+            Live wallet hourly cap:{' '}
+            {sourceStatus
+              ? formatMicroUsdc(getterOrGlobal(sourceStatus, 'get_wallet_hourly_cap', 'wallet_hourly_cap') ?? 0n)
+              : '—'}
+          </div>
+          <div>
+            Epoch length:{' '}
+            {sourceStatus
+              ? formatEpochLength(getterOrGlobal(sourceStatus, 'get_epoch_length', 'epoch_length'))
+              : '—'}
+          </div>
+          <div>
+            Connected wallet flagged: {walletFlagged ? 'yes' : sourceStatus ? 'no' : '—'}
+          </div>
+          <div>
+            Lock/burn box MBR: {(Number(LOCK_BOX_MBR) / 1_000_000).toFixed(6)}{' '}
+            {direction === 'onramp' ? 'ALGO' : 'VOI'} ({LOCK_BOX_MBR.toString()} micro-units)
+          </div>
         </div>
+        {walletFlagged ? (
+          <p className="text-sm text-[var(--danger)]">
+            The connected wallet is flagged. Lock and Burn are disabled until a guardian quorum unflags it.
+          </p>
+        ) : null}
+        {recipientFlagged ? (
+          <p className="text-sm text-[var(--danger)]">
+            The destination recipient is flagged and cannot receive a lock or burn.
+          </p>
+        ) : null}
         {recipientOptedIn === false ? (
           <p className="text-sm text-[var(--danger)]">
             The destination recipient is not opted into {direction === 'onramp' ? 'bUSDC on Voi' : 'USDC on Algorand'}.

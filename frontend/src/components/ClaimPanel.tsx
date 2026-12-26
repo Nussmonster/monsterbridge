@@ -11,7 +11,9 @@ import {
   type AttestationInspection,
 } from '../lib/attestation'
 import { buildMintGroup, buildReleaseGroup, executeGroup } from '../lib/contracts'
-import { getterOrGlobal } from '../lib/status'
+import { validateClaimPreconditions } from '../lib/caps'
+import { getterOrGlobal, readIsWalletFlagged } from '../lib/status'
+import { vaultSpec, voiSpec } from '../lib/arc56'
 import { useAppState } from '../state/AppState'
 
 type ClaimKind = 'mint' | 'release'
@@ -73,9 +75,29 @@ export function ClaimPanel() {
         perTxCap: getterOrGlobal(destStatus, 'get_per_tx_cap', 'per_tx_cap') ?? undefined,
       })
       if (!destAppId) validation.push('Configure App IDs / Connect Wallet')
-      if ((getterOrGlobal(destStatus, 'get_paused', 'paused') ?? 0n) !== 0n) validation.push('destination contract is paused')
-      if ((getterOrGlobal(destStatus, 'get_bootstrapped', 'bootstrapped') ?? 0n) === 0n) {
-        validation.push('destination contract is not bootstrapped')
+      validation.push(
+        ...validateClaimPreconditions({
+          amount: payload.amount,
+          perTxCap: 0n,
+          epochCap: getterOrGlobal(destStatus, 'get_epoch_cap', 'epoch_cap') ?? undefined,
+          walletHourlyCap: getterOrGlobal(destStatus, 'get_wallet_hourly_cap', 'wallet_hourly_cap') ?? undefined,
+          paused: (getterOrGlobal(destStatus, 'get_paused', 'paused') ?? 0n) !== 0n,
+          bootstrapped: (getterOrGlobal(destStatus, 'get_bootstrapped', 'bootstrapped') ?? 0n) !== 0n,
+          activeWalletFlagged: Boolean(destStatus?.walletFlagged),
+        }),
+      )
+      if (destAppId) {
+        try {
+          const recipientFlagged = await readIsWalletFlagged(
+            client,
+            kind === 'mint' ? voiSpec : vaultSpec,
+            destAppId,
+            payload.recipient,
+          )
+          if (recipientFlagged) validation.push('claim recipient is flagged and cannot receive mint or release')
+        } catch (flagError) {
+          validation.push(flagError instanceof Error ? flagError.message : String(flagError))
+        }
       }
       setErrors(validation)
     } catch (error) {
@@ -222,7 +244,7 @@ export function ClaimPanel() {
       {message ? <p className="mt-3 text-sm text-[var(--ok)]">{message}</p> : null}
       <button
         className="mt-4 rounded-lg bg-[var(--algo)] px-4 py-3 font-medium text-[#04221c] disabled:opacity-40"
-        disabled={!inspection || errors.length > 0 || !activeAddress || !destAppId || busy}
+        disabled={!inspection || errors.length > 0 || !activeAddress || !destAppId || busy || Boolean(destStatus?.walletFlagged)}
         onClick={() => void submit()}
         type="button"
       >

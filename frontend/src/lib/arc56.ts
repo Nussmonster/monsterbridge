@@ -113,10 +113,33 @@ export function decodeGlobalState(
 }
 
 export function assertExpectedBridgeMethods(): void {
-  for (const name of ['lock', 'release', 'get_paused', 'get_bootstrapped', 'get_per_tx_cap']) {
+  for (const name of [
+    'lock',
+    'release',
+    'refund',
+    'get_paused',
+    'get_bootstrapped',
+    'get_per_tx_cap',
+    'get_epoch_cap',
+    'get_wallet_hourly_cap',
+    'get_epoch_length',
+    'is_wallet_flagged',
+  ]) {
     getArc56Method(vaultSpec, name)
   }
-  for (const name of ['mint', 'burn', 'get_paused', 'get_bootstrapped', 'get_per_tx_cap', 'get_bridged_asset_id']) {
+  for (const name of [
+    'mint',
+    'burn',
+    'refund',
+    'get_paused',
+    'get_bootstrapped',
+    'get_per_tx_cap',
+    'get_epoch_cap',
+    'get_wallet_hourly_cap',
+    'get_epoch_length',
+    'is_wallet_flagged',
+    'get_bridged_asset_id',
+  ]) {
     getArc56Method(voiSpec, name)
   }
 }

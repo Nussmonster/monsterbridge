@@ -82,6 +82,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         voi: clientFor(config.environment, 'voi', local),
         vaultAppId,
         voiAppId,
+        wallet: activeAddress,
       })
       setVaultStatus(result.vault)
       setVoiStatus(result.voi)
@@ -91,7 +92,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     } finally {
       setStatusLoading(false)
     }
-  }, [config, vaultAppId, voiAppId])
+  }, [config, vaultAppId, voiAppId, activeAddress])
 
   const ensureChain = useCallback(async (chain: ChainId) => {
     const current = configRef.current
