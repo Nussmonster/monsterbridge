@@ -194,7 +194,7 @@ export function ClaimPanel() {
           className="mono min-h-48 rounded-lg border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-2"
           value={raw}
           onChange={(event) => setRaw(event.target.value)}
-          placeholder='{"src_chain":"...","dst_chain":"...","src_app_id":1,"dst_app_id":2,"guardian_epoch":1,"nonce":0,"asset_id":10458941,"recipient":"...","amount":"500000","deadline":1,"guardian_indices":"...","signatures":"..."}'
+          placeholder='{"src_chain":"...","dst_chain":"...","src_app_id":1,"dst_app_id":2,"guardian_epoch":1,"nonce":0,"asset_id":31566704,"recipient":"...","amount":"500000","deadline":1,"guardian_indices":"...","signatures":"..."}'
         />
       </label>
       <div className="mt-3 flex flex-wrap gap-2">

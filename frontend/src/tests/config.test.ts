@@ -9,6 +9,29 @@ describe('localStorage config validation and pinned USDC ids', () => {
     expect(pinOfficialUsdc({ ...defaultConfig('mainnet'), usdcAssetId: '1' }).usdcAssetId).toBe('31566704')
   })
 
+  it('defaults to the live mainnet deployment ids without env vars', () => {
+    const config = defaultConfig()
+    expect(config.environment).toBe('mainnet')
+    expect(config.vaultAppId).toBe('3824356928')
+    expect(config.voiAppId).toBe('51453010')
+    expect(config.usdcAssetId).toBe('31566704')
+    expect(config.busdcAssetId).toBe('51453042')
+    expect(defaultConfig('mainnet')).toMatchObject({
+      vaultAppId: '3824356928',
+      voiAppId: '51453010',
+      usdcAssetId: '31566704',
+      busdcAssetId: '51453042',
+    })
+  })
+
+  it('leaves testnet and localnet app ids blank unless env vars are set', () => {
+    expect(defaultConfig('testnet').vaultAppId).toBe('')
+    expect(defaultConfig('testnet').voiAppId).toBe('')
+    expect(defaultConfig('testnet').busdcAssetId).toBe('')
+    expect(defaultConfig('localnet').vaultAppId).toBe('')
+    expect(defaultConfig('localnet').voiAppId).toBe('')
+  })
+
   it('keeps a custom USDC asset id on localnet', () => {
     const sanitized = sanitizeConfig({
       ...defaultConfig('localnet'),
@@ -39,5 +62,15 @@ describe('localStorage config validation and pinned USDC ids', () => {
     const sanitized = sanitizeConfig({ environment: 'testnet' })
     expect(sanitized?.environment).toBe('testnet')
     expect(sanitized?.usdcAssetId).toBe('10458941')
+    expect(sanitized?.vaultAppId).toBe('')
+  })
+
+  it('fills live mainnet ids when a stored config omits them', () => {
+    const sanitized = sanitizeConfig({ environment: 'mainnet' })
+    expect(sanitized?.environment).toBe('mainnet')
+    expect(sanitized?.vaultAppId).toBe('3824356928')
+    expect(sanitized?.voiAppId).toBe('51453010')
+    expect(sanitized?.usdcAssetId).toBe('31566704')
+    expect(sanitized?.busdcAssetId).toBe('51453042')
   })
 })
