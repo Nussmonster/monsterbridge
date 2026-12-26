@@ -31,15 +31,23 @@ from smart_contracts.common import (
     MSG_GUARDIAN_PROPOSE_UNPAUSE,
     MSG_REFUND,
     MSG_ROTATE,
+    MSG_SET_FEE_CONFIG,
     MSG_SET_PAUSER,
     MSG_SET_RECOVERY,
     MSG_UNFLAG_WALLET,
     MSG_UNPAUSE,
+    MSG_WITHDRAW_OPS_RESERVE,
+    DEFAULT_FEE_BPS,
+    DEFAULT_MIN_FEE,
+    MAX_FEE_BPS,
+    MAX_MIN_FEE,
     PENDING_BOX,
     RECOVERY_DELAY_MULTIPLIER,
     TRANSFER_BOX_MBR,
     USDC_DECIMALS,
+    accrue_bridge_fee,
     admin_digest,
+    apply_ops_reserve_cap,
     apply_rate_limit,
     apply_wallet_rate_limit,
     assert_create_params,
@@ -53,6 +61,7 @@ from smart_contracts.common import (
     checked_add,
     checked_sub,
     clear_wallet_flag,
+    compute_bridge_fee,
     consume_claim,
     record_transfer,
     refund_recipient,
@@ -60,6 +69,7 @@ from smart_contracts.common import (
     take_refund,
     transfer_digest,
     validate_guardian_set,
+    vault_required_backing,
     verify_m_of_n,
     wallet_flag_record,
     write_wallet_flag,
@@ -99,6 +109,13 @@ class AlgorandUsdcVault(ARC4Contract):
         self.guardian_epoch = UInt64(0)
         self.admin_nonce = UInt64(0)
         self.transfer_ttl = UInt64(0)
+        self.fee_bps = UInt64(0)
+        self.min_fee = UInt64(0)
+        self.ops_reserve_cap = UInt64(0)
+        self.ops_reserve_balance = UInt64(0)
+        self.voi_liquidity_surplus = UInt64(0)
+        self.ops_treasury = Global.zero_address
+        self.voi_liquidity_treasury = Global.zero_address
         self.guardians = Box(Bytes, key=GUARDIAN_BOX)
         self.pending_guardians = Box(Bytes, key=PENDING_BOX)
 
@@ -144,6 +161,8 @@ class AlgorandUsdcVault(ARC4Contract):
         self.refund_epoch_start = Global.latest_timestamp
         self.timelock_rounds = timelock_rounds
         self.transfer_ttl = transfer_ttl
+        self.fee_bps = UInt64(DEFAULT_FEE_BPS)
+        self.min_fee = UInt64(DEFAULT_MIN_FEE)
 
     @arc4.abimethod
     def bootstrap(
@@ -222,20 +241,27 @@ class AlgorandUsdcVault(ARC4Contract):
         assert_wallet_not_flagged(Txn.sender)
         assert_wallet_not_flagged(voi_recipient)
 
-        amount = deposit.asset_amount
+        gross_amount = deposit.asset_amount
         apply_wallet_rate_limit(
-            Txn.sender, amount, self.wallet_hourly_cap, self.epoch_length
+            Txn.sender, gross_amount, self.wallet_hourly_cap, self.epoch_length
         )
-        self.total_locked = checked_add(self.total_locked, amount)
+        fee = compute_bridge_fee(gross_amount, self.fee_bps, self.min_fee)
+        net_amount = checked_sub(gross_amount, fee)
+        self.ops_reserve_balance, self.voi_liquidity_surplus = accrue_bridge_fee(
+            fee, self.ops_reserve_balance, self.ops_reserve_cap, self.voi_liquidity_surplus
+        )
+        self.total_locked = checked_add(self.total_locked, net_amount)
         nonce = self.outbound_nonce
         self.outbound_nonce = checked_add(self.outbound_nonce, UInt64(1))
-        deadline = record_transfer(nonce, Txn.sender, voi_recipient, amount, self.transfer_ttl)
+        deadline = record_transfer(
+            nonce, Txn.sender, voi_recipient, net_amount, self.transfer_ttl
+        )
         self._assert_backing()
         log(
             b"LOCK",
             op.itob(nonce),
             voi_recipient.bytes,
-            op.itob(amount),
+            op.itob(net_amount),
             op.itob(deadline),
         )
         return nonce
@@ -417,7 +443,10 @@ class AlgorandUsdcVault(ARC4Contract):
         assert self.bootstrapped == 1, "not bootstrapped"
         usdc = Asset(self.usdc_asset_id)
         vault = Global.current_application_address
-        assert usdc.frozen(vault) or usdc.balance(vault) < self.total_locked, "vault not impaired"
+        required = vault_required_backing(
+            self.total_locked, self.ops_reserve_balance, self.voi_liquidity_surplus
+        )
+        assert usdc.frozen(vault) or usdc.balance(vault) < required, "vault not impaired"
         self.paused = UInt64(1)
         self.unpause_ready_round = UInt64(0)
         log(b"IMPAIRED")
@@ -476,7 +505,10 @@ class AlgorandUsdcVault(ARC4Contract):
         usdc = Asset(self.usdc_asset_id)
         vault = Global.current_application_address
         assert not usdc.frozen(vault), "vault frozen"
-        assert usdc.balance(vault) >= self.total_locked, "vault under-backed"
+        required = vault_required_backing(
+            self.total_locked, self.ops_reserve_balance, self.voi_liquidity_surplus
+        )
+        assert usdc.balance(vault) >= required, "vault under-backed"
         self.paused = UInt64(0)
         self.unpause_ready_round = UInt64(0)
 
@@ -590,6 +622,104 @@ class AlgorandUsdcVault(ARC4Contract):
         clear_wallet_flag(wallet)
         self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
         log(b"UNFLAG", wallet.bytes)
+
+    @arc4.abimethod
+    def set_fee_config(
+        self,
+        fee_bps: UInt64,
+        min_fee: UInt64,
+        ops_reserve_cap: UInt64,
+        ops_treasury: Account,
+        voi_liquidity_treasury: Account,
+        guardian_indices: Bytes,
+        signatures: Bytes,
+    ) -> None:
+        self._admin_preamble()
+        ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
+        assert fee_bps <= MAX_FEE_BPS, "fee_bps exceeds protocol ceiling"
+        assert min_fee <= MAX_MIN_FEE, "min_fee exceeds protocol ceiling"
+        verify_m_of_n(
+            admin_digest(
+                UInt64(MSG_SET_FEE_CONFIG),
+                self.guardian_epoch,
+                op.itob(self.admin_nonce)
+                + op.itob(fee_bps)
+                + op.itob(min_fee)
+                + op.itob(ops_reserve_cap)
+                + ops_treasury.bytes
+                + voi_liquidity_treasury.bytes,
+            ),
+            guardian_indices,
+            signatures,
+            self.guardian_count,
+            self.threshold,
+        )
+        self.fee_bps = fee_bps
+        self.min_fee = min_fee
+        self.ops_reserve_cap = ops_reserve_cap
+        self.ops_reserve_balance, self.voi_liquidity_surplus = apply_ops_reserve_cap(
+            self.ops_reserve_balance, ops_reserve_cap, self.voi_liquidity_surplus
+        )
+        self.ops_treasury = ops_treasury
+        self.voi_liquidity_treasury = voi_liquidity_treasury
+        self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+        log(b"FEECFG", op.itob(fee_bps), op.itob(min_fee), op.itob(ops_reserve_cap))
+
+    @arc4.abimethod
+    def withdraw_ops_reserve(
+        self,
+        amount: UInt64,
+        guardian_indices: Bytes,
+        signatures: Bytes,
+    ) -> None:
+        self._admin_preamble()
+        ensure_budget(20_000)
+        assert self.bootstrapped == 1, "not bootstrapped"
+        assert amount > 0, "zero amount"
+        assert amount <= self.ops_reserve_balance, "ops reserve exceeded"
+        assert self.ops_treasury != Global.zero_address, "ops treasury required"
+        assert_wallet_not_flagged(self.ops_treasury)
+        verify_m_of_n(
+            admin_digest(
+                UInt64(MSG_WITHDRAW_OPS_RESERVE),
+                self.guardian_epoch,
+                op.itob(self.admin_nonce) + op.itob(amount),
+            ),
+            guardian_indices,
+            signatures,
+            self.guardian_count,
+            self.threshold,
+        )
+        self.ops_reserve_balance = checked_sub(self.ops_reserve_balance, amount)
+        itxn.AssetTransfer(
+            xfer_asset=Asset(self.usdc_asset_id),
+            asset_receiver=self.ops_treasury,
+            asset_amount=amount,
+            fee=0,
+        ).submit()
+        self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+        self._assert_backing()
+        log(b"OPSWD", self.ops_treasury.bytes, op.itob(amount))
+
+    @arc4.abimethod
+    def sweep_voi_liquidity(self) -> None:
+        """Permissionlessly send the entire Voi liquidity surplus to the configured treasury."""
+        self._admin_preamble()
+        assert self.bootstrapped == 1, "not bootstrapped"
+        amount = self.voi_liquidity_surplus
+        assert amount > 0, "no voi liquidity surplus"
+        assert self.voi_liquidity_treasury != Global.zero_address, "voi liquidity treasury required"
+        assert_wallet_not_flagged(self.voi_liquidity_treasury)
+        self.voi_liquidity_surplus = UInt64(0)
+        itxn.AssetTransfer(
+            xfer_asset=Asset(self.usdc_asset_id),
+            asset_receiver=self.voi_liquidity_treasury,
+            asset_amount=amount,
+            fee=0,
+        ).submit()
+        self._assert_backing()
+        log(b"VOISWEEP", self.voi_liquidity_treasury.bytes, op.itob(amount))
 
     @arc4.abimethod
     def propose_rotation(
@@ -770,6 +900,34 @@ class AlgorandUsdcVault(ARC4Contract):
     def get_admin_nonce(self) -> UInt64:
         return self.admin_nonce
 
+    @arc4.abimethod(readonly=True)
+    def get_fee_bps(self) -> UInt64:
+        return self.fee_bps
+
+    @arc4.abimethod(readonly=True)
+    def get_min_fee(self) -> UInt64:
+        return self.min_fee
+
+    @arc4.abimethod(readonly=True)
+    def get_ops_reserve_cap(self) -> UInt64:
+        return self.ops_reserve_cap
+
+    @arc4.abimethod(readonly=True)
+    def get_ops_reserve_balance(self) -> UInt64:
+        return self.ops_reserve_balance
+
+    @arc4.abimethod(readonly=True)
+    def get_voi_liquidity_surplus(self) -> UInt64:
+        return self.voi_liquidity_surplus
+
+    @arc4.abimethod(readonly=True)
+    def get_ops_treasury(self) -> Account:
+        return self.ops_treasury
+
+    @arc4.abimethod(readonly=True)
+    def get_voi_liquidity_treasury(self) -> Account:
+        return self.voi_liquidity_treasury
+
     @subroutine
     def _queue_rotation(
         self,
@@ -826,6 +984,10 @@ class AlgorandUsdcVault(ARC4Contract):
     @subroutine
     def _assert_backing(self) -> None:
         # Unsolicited USDC donations increase the vault balance without
-        # changing total_locked. Solvency is balance >= total_locked.
+        # changing locked principal or fee reserves. Solvency is
+        # balance >= total_locked + ops_reserve_balance + voi_liquidity_surplus.
         balance = Asset(self.usdc_asset_id).balance(Global.current_application_address)
-        assert balance >= self.total_locked, "vault under-backed"
+        required = vault_required_backing(
+            self.total_locked, self.ops_reserve_balance, self.voi_liquidity_surplus
+        )
+        assert balance >= required, "vault under-backed"

@@ -13,17 +13,33 @@ This is unaudited reference software. Do not deploy it to mainnet until an indep
 
 On-ramp:
 
-1. User locks USDC in the Algorand vault. The lock amount must be at most `per_tx_cap`.
+1. User locks USDC in the Algorand vault. The lock amount must be at most `per_tx_cap`. A bridge fee is withheld; only the net amount is recorded and later minted.
 2. Guardians observe the lock and sign the canonical transfer digest for the destination `guardian_epoch`.
 3. Anyone may submit the M-of-N attestation to the Voi bridge, which mints bridged USDC to the signed recipient.
 
 Off-ramp:
 
-1. User burns bridged USDC back to the Voi application reserve. The burn amount must be at most `per_tx_cap`.
+1. User burns bridged USDC back to the Voi application reserve. The burn amount must be at most `per_tx_cap`. A bridge fee is withheld; only the net amount is recorded and later released.
 2. Guardians sign the canonical transfer digest for the destination `guardian_epoch`.
 3. Anyone may submit the attestation to the Algorand vault, which releases native USDC.
 
-Refund, in either direction: each lock or burn stores a transfer record with a deadline. The destination rejects the transfer after that deadline. If it was never claimed, a guardian quorum attests that fact and anyone may return the funds with `refund`. The payout defaults to the original sender. A quorum-attested fallback address is allowed when the sender cannot receive the ASA. Refunds remain available while the bridge is paused. After a successful claim, `cleanup_claimed_transfer` returns the transfer-box MBR to the original sender.
+Refund, in either direction: each lock or burn stores a transfer record with a deadline. The destination rejects the transfer after that deadline. If it was never claimed, a guardian quorum attests that fact and anyone may return the funds with `refund`. The payout is the stored **net** principal; the bridge fee stays in the fee reserve so expired transfers cannot grief guardians or relayers for free. The payout defaults to the original sender. A quorum-attested fallback address is allowed when the sender cannot receive the ASA. Refunds remain available while the bridge is paused. After a successful claim, `cleanup_claimed_transfer` returns the transfer-box MBR to the original sender.
+
+## Bridge fees, operating reserve, and Voi liquidity
+
+Each `lock` and `burn` charges:
+
+```
+fee = max(ceil(gross_amount * fee_bps / 10_000), min_fee)
+```
+
+Defaults are `fee_bps = 25` (0.25%) and `min_fee = 100_000` ($0.10). Transfers with `gross_amount <= fee` are rejected. Hard protocol ceilings, which a guardian quorum cannot raise, are `MAX_FEE_BPS = 100` (1.00%) and `MAX_MIN_FEE = 1_000_000` ($1.00). Percentage math uses AVM `mulw`/`divmodw`.
+
+Only `net_amount = gross_amount - fee` is stored in the `T || nonce` box and added to `total_locked` (or released on Algorand after a Voi burn). Circulating bUSDC stays 1:1 with locked principal. Rate limits on `lock` and `burn` apply to the gross amount the user spends; mint, release, and refund apply to the stored net amount.
+
+Fees accrue first to `ops_reserve_balance` up to `ops_reserve_cap`, covering relayer and guardian operating costs. Every fee micro-unit after the reserve is full, including a partial overflow from a single fee, goes to `voi_liquidity_surplus`. A guardian quorum calls `set_fee_config` to update the rate, floor, cap, `ops_treasury`, and `voi_liquidity_treasury`. `withdraw_ops_reserve` pays up to the reserve balance to `ops_treasury`. Anyone may call `sweep_voi_liquidity` to send 100% of the surplus to `voi_liquidity_treasury` once that address is configured, so leftover fees cannot be trapped.
+
+Vault solvency is `USDC balance >= total_locked + ops_reserve_balance + voi_liquidity_surplus`. Fee balances are never commingled with user principal.
 
 Both directions bind the Algorand USDC asset id in the signed payload.
 
@@ -36,7 +52,7 @@ Both directions bind the Algorand USDC asset id in the signed payload.
 - `UpdateApplication` and `DeleteApplication` are not allowed. Clear-state rejects.
 - Lock, mint, burn, release, bootstrap, rotation propose, and rotation execute require an exact atomic group.
 - Transfer, claim, and rotation box minimum balance is paid by the caller. A refund returns the transfer box balance. Bootstrap MBR includes the application base minimum balance.
-- Vault solvency is `USDC balance >= total_locked`. Bridged solvency is `circulating bUSDC <= total_minted`. Unsolicited ASA donations cannot brick mint, burn, lock, or release.
+- Vault solvency is `USDC balance >= total_locked + ops_reserve_balance + voi_liquidity_surplus`. Bridged solvency is `circulating bUSDC <= total_minted`. Unsolicited ASA donations cannot brick mint, burn, lock, or release.
 - Caps are `$10.00` USDC (`10_000_000` micro-units) per transaction, `$10.00` globally per hour, and `$10.00` per wallet per hour. `epoch_length` is `3600` seconds. Mint and release share one rolling leaky-bucket limiter keyed on `Global.latest_timestamp`. Refunds use a separate bucket with the same cap, so refund traffic cannot starve withdrawals. Used capacity refills linearly as `floor(elapsed_seconds * epoch_cap / epoch_length)`, computed with AVM 128-bit `mulw`/`divmodw` so large caps cannot overflow `uint64`. Each wallet also has a box-stored hourly bucket. A full `$10` spend cannot be repeated until capacity has actually refilled; after at least one hour the bucket is empty again.
 - A wallet that attempts more than `$10` in any rolling hour is flagged. Because AVM reverts roll back on-chain writes, guardians and relayers keep a persistent SQLite attempt tracker and refuse to sign or relay for a flagged wallet. A guardian quorum can also write the wallet into the on-chain `flagged_wallets` registry with `flag_wallet`; `is_wallet_flagged` is a readonly getter, and flagged wallets cannot lock, mint, burn, release, or refund until `unflag_wallet`.
 - Rotation, unpause, and pauser recovery require `bootstrapped == 1`. `MSG_ROTATE` binds `rotation_nonce` and `expiry_round`. Cancel and execute both advance `rotation_nonce`. `MSG_CANCEL_ROTATE` binds `rotation_nonce`, `pending_ready_round`, and `sha512_256(pending_guardians)`.
@@ -44,7 +60,7 @@ Both directions bind the Algorand USDC asset id in the signed payload.
 - The pauser can pause immediately. Unpause requires a proposal, a timelock, and a guardian supermajority. If the pauser is lost or hostile, a guardian supermajority can propose unpause, and a guardian quorum can rotate the pauser.
 - `bootstrap` and `execute_rotation` require a signature from every guardian being installed, so a mistyped or lost key cannot take a seat.
 - An optional recovery account can propose replacing a lost guardian set after seven timelocks. A live quorum can cancel the proposal or disable the account.
-- Anyone can pause the vault with `pause_if_impaired` while its USDC is frozen or less than `total_locked`.
+- Anyone can pause the vault with `pause_if_impaired` while its USDC is frozen or less than `total_locked + ops_reserve_balance + voi_liquidity_surplus`.
 - `create` requires distinct local and peer genesis hashes and bounds `timelock_rounds`, `epoch_length`, and `transfer_ttl`.
 - Readonly getters expose caps, threshold, guardian count, bootstrap state, rotation nonce, and guardian epoch.
 
@@ -79,7 +95,7 @@ export GOAL_BIN="$(command -v goal)"
 pytest tests -ra
 ```
 
-The suite covers end-to-end on-ramp and off-ramp, replay rejection, duplicate guardian indices, wrong genesis or app id, expiry, tampered recipient or amount, below-threshold signatures, rekey and close fields, group size, zero amount, `$10`/hour leaky-bucket rate limits, per-wallet hourly caps, wallet flagging, pause and unpause, guardian rotation, supply accounting, adversarial regressions for the remediated audit findings, and the operational cases in `tests/test_operations.py`. The HSM test needs SoftHSM and `requirements-guardian.txt`, and is skipped without them.
+The suite covers end-to-end on-ramp and off-ramp, replay rejection, duplicate guardian indices, wrong genesis or app id, expiry, tampered recipient or amount, below-threshold signatures, rekey and close fields, group size, zero amount, `$10`/hour leaky-bucket rate limits, per-wallet hourly caps, wallet flagging, pause and unpause, guardian rotation, supply accounting, bridge fees and Voi liquidity surplus routing, adversarial regressions for the remediated audit findings, and the operational cases in `tests/test_operations.py`. The HSM test needs SoftHSM and `requirements-guardian.txt`, and is skipped without them.
 
 ## Deployment outline
 
@@ -113,4 +129,4 @@ Open the Vite URL, keep **Testnet** selected (Algorand Testnet `algonode.cloud` 
 
 **Mainnet** uses Algorand Mainnet + Voi Mainnet and shows an unaudited-contract banner. **LocalNet** uses the custom algod URLs, tokens, and app IDs in Settings or `VITE_LOCALNET_*` variables.
 
-Users must opt in to USDC on Algorand and bUSDC on Voi before receiving those assets. The destination recipient must also be opted in before Lock or Burn. Each lock or burn is a 3-transaction group: a 0.0602 ALGO/VOI MBR payment covering the transfer box and the sender wallet hourly bucket, the asset deposit, then `lock()` or `burn()`. The UI reads live `per_tx_cap`, `epoch_cap`, `wallet_hourly_cap`, and timestamp-based `epoch_length` getters, and calls `is_wallet_flagged` for the connected wallet. Flagged wallets cannot submit Lock, Burn, Claim, or Refund. Claim submission expects a guardian attestation JSON object with `src_chain`, `dst_chain`, `src_app_id`, `dst_app_id`, `guardian_epoch`, `nonce`, `asset_id`, `recipient`, `amount`, `deadline`, `guardian_indices`, and `signatures`. After a transfer deadline passes unclaimed, the Refund tab can submit `refund(uint64,address,byte[],byte[])` with a guardian refund attestation JSON containing `nonce`, optional `refund_to`, `guardian_indices`, and `signatures`. `refund_to` defaults to the original sender when omitted, zero, or equal to the sender. Refunds remain available while the bridge is paused.
+Users must opt in to USDC on Algorand and bUSDC on Voi before receiving those assets. The destination recipient must also be opted in before Lock or Burn. Each lock or burn is a 3-transaction group: a 0.0602 ALGO/VOI MBR payment covering the transfer box and the sender wallet hourly bucket, the asset deposit, then `lock()` or `burn()`. The UI reads live `per_tx_cap`, `epoch_cap`, `wallet_hourly_cap`, timestamp-based `epoch_length`, `fee_bps`, `min_fee`, `ops_reserve_balance`, `ops_reserve_cap`, and `voi_liquidity_surplus` getters, and calls `is_wallet_flagged` for the connected wallet. The Bridge tab shows Gross, Bridge Fee, and Recipient Receives before Lock or Burn, and rejects amounts that do not exceed the fee. Flagged wallets cannot submit Lock, Burn, Claim, or Refund. Claim submission expects a guardian attestation JSON object with `src_chain`, `dst_chain`, `src_app_id`, `dst_app_id`, `guardian_epoch`, `nonce`, `asset_id`, `recipient`, `amount`, `deadline`, `guardian_indices`, and `signatures`. After a transfer deadline passes unclaimed, the Refund tab can submit `refund(uint64,address,byte[],byte[])` with a guardian refund attestation JSON containing `nonce`, optional `refund_to`, `guardian_indices`, and `signatures`. `refund_to` defaults to the original sender when omitted, zero, or equal to the sender. Refunds remain available while the bridge is paused.

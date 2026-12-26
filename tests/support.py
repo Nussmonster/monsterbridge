@@ -462,6 +462,44 @@ def transfer_deadline(app: BridgeApp, nonce: int) -> int:
     return int.from_bytes(base64.b64decode(box["value"])[72:80], "big")
 
 
+DEFAULT_FEE_BPS = 25
+DEFAULT_MIN_FEE = 100_000
+FEE_DENOMINATOR = 10_000
+
+
+def bridge_fee(gross: int, fee_bps: int = DEFAULT_FEE_BPS, min_fee: int = DEFAULT_MIN_FEE) -> int:
+    pct = (gross * fee_bps + FEE_DENOMINATOR - 1) // FEE_DENOMINATOR
+    return pct if pct > min_fee else min_fee
+
+
+def net_of(gross: int, fee_bps: int = DEFAULT_FEE_BPS, min_fee: int = DEFAULT_MIN_FEE) -> int:
+    fee = bridge_fee(gross, fee_bps, min_fee)
+    if gross <= fee:
+        raise ValueError("gross amount must exceed the bridge fee")
+    return gross - fee
+
+
+def gross_for_net(net: int, fee_bps: int = DEFAULT_FEE_BPS, min_fee: int = DEFAULT_MIN_FEE) -> int:
+    """Smallest gross whose net payout equals `net` under the default fee curve."""
+    if net <= 0:
+        raise ValueError("net amount must be positive")
+    candidate = net + min_fee
+    for _ in range(8):
+        fee = bridge_fee(candidate, fee_bps, min_fee)
+        got = candidate - fee
+        if got == net:
+            return candidate
+        candidate += net - got
+        if candidate <= fee:
+            candidate = fee + 1
+    raise RuntimeError(f"could not invert fee for net={net}")
+
+
+def transfer_amount(app: BridgeApp, nonce: int) -> int:
+    box = app.client.application_box_by_name(app.app_id, b"T" + nonce.to_bytes(8, "big"))
+    return int.from_bytes(base64.b64decode(box["value"])[64:72], "big")
+
+
 def sign_acceptances(
     guardians: Guardians, client: algod.AlgodClient, app_id: int, threshold: int, epoch: int = 0, nonce: int = 0
 ) -> bytes:

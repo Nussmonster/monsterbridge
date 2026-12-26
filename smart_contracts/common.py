@@ -44,6 +44,8 @@ MSG_SET_RECOVERY = 9
 MSG_FLAG_WALLET = 10
 MSG_UNFLAG_WALLET = 11
 MSG_CLEANUP_TRANSFER = 12
+MSG_SET_FEE_CONFIG = 13
+MSG_WITHDRAW_OPS_RESERVE = 14
 
 # ~38 days at 3.3s/round. Bounds Global.round + timelock additions.
 MAX_TIMELOCK_ROUNDS = 1_000_000
@@ -56,6 +58,14 @@ MAX_EPOCH_LENGTH = 1_000_000
 HOURLY_CAP = 10_000_000
 HOUR_SECONDS = 3_600
 MAX_FLAG_REASON = 64
+
+# Bridge fee: 0.25% with a $0.10 floor. Protocol ceilings cannot be raised
+# even by a guardian quorum.
+DEFAULT_FEE_BPS = 25
+DEFAULT_MIN_FEE = 100_000
+MAX_FEE_BPS = 100
+MAX_MIN_FEE = 1_000_000
+FEE_DENOMINATOR = 10_000
 
 # Seconds a transfer may be claimed on the destination before it is refund-only.
 MIN_TRANSFER_TTL = 3_600
@@ -500,3 +510,72 @@ def wallet_flag_record(wallet: Account) -> tuple[bool, UInt64, Bytes]:
 @subroutine
 def ceil_two_thirds(count: UInt64) -> UInt64:
     return (count * 2 + 2) // 3
+
+
+@subroutine
+def compute_bridge_fee(gross_amount: UInt64, fee_bps: UInt64, min_fee: UInt64) -> UInt64:
+    """Return `max(ceil(gross * fee_bps / 10_000), min_fee)`.
+
+    The percentage uses 128-bit `mulw`/`divmodw` so `gross * fee_bps` cannot
+    overflow uint64. Ceiling never undercharges a fractional micro-unit.
+    """
+    assert fee_bps <= MAX_FEE_BPS, "fee_bps exceeds protocol ceiling"
+    assert min_fee <= MAX_MIN_FEE, "min_fee exceeds protocol ceiling"
+    high, low = op.mulw(gross_amount, fee_bps)
+    bumped_low = low + (FEE_DENOMINATOR - 1)
+    bumped_high = high
+    if bumped_low < low:
+        bumped_high = checked_add(high, UInt64(1))
+    quot_high, quot_low, _rem_high, _rem_low = op.divmodw(
+        bumped_high, bumped_low, UInt64(0), UInt64(FEE_DENOMINATOR)
+    )
+    assert quot_high == 0, "fee quotient overflow"
+    fee = quot_low
+    if min_fee > fee:
+        fee = min_fee
+    assert gross_amount > fee, "amount must exceed bridge fee"
+    return fee
+
+
+@subroutine
+def accrue_bridge_fee(
+    fee: UInt64,
+    ops_reserve_balance: UInt64,
+    ops_reserve_cap: UInt64,
+    voi_liquidity_surplus: UInt64,
+) -> tuple[UInt64, UInt64]:
+    """Credit `fee` to the ops reserve up to the cap; overflow goes to Voi surplus."""
+    room = UInt64(0)
+    if ops_reserve_balance < ops_reserve_cap:
+        room = ops_reserve_cap - ops_reserve_balance
+    to_ops = fee
+    if fee > room:
+        to_ops = room
+    to_surplus = fee - to_ops
+    return (
+        checked_add(ops_reserve_balance, to_ops),
+        checked_add(voi_liquidity_surplus, to_surplus),
+    )
+
+
+@subroutine
+def vault_required_backing(
+    total_locked: UInt64,
+    ops_reserve_balance: UInt64,
+    voi_liquidity_surplus: UInt64,
+) -> UInt64:
+    """User principal plus segregated fee balances. Fees never back circulating bUSDC."""
+    return checked_add(checked_add(total_locked, ops_reserve_balance), voi_liquidity_surplus)
+
+
+@subroutine
+def apply_ops_reserve_cap(
+    ops_reserve_balance: UInt64,
+    ops_reserve_cap: UInt64,
+    voi_liquidity_surplus: UInt64,
+) -> tuple[UInt64, UInt64]:
+    """If the cap is lowered below the current reserve, overflow becomes surplus."""
+    if ops_reserve_balance <= ops_reserve_cap:
+        return ops_reserve_balance, voi_liquidity_surplus
+    overflow = ops_reserve_balance - ops_reserve_cap
+    return ops_reserve_cap, checked_add(voi_liquidity_surplus, overflow)

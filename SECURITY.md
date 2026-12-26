@@ -42,7 +42,7 @@ Because the nullifier is the signed digest, a submitter cannot keep a valid sign
 
 Solvency invariants:
 
-- Vault: USDC balance `>= total_locked`. Direct USDC donations increase the surplus and do not halt lock or release.
+- Vault: USDC balance `>= total_locked + ops_reserve_balance + voi_liquidity_surplus`. Direct USDC donations increase the surplus and do not halt lock or release. Fee balances are segregated from user principal.
 - Voi bridge: circulating bUSDC `<= total_minted`. Direct bUSDC donations reduce circulating supply and do not halt mint or burn.
 
 `lock` and `burn` reject amounts above `per_tx_cap`, matching `mint` and `release`, so a user cannot trap funds in a deposit the destination cannot honor.

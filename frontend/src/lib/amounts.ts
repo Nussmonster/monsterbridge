@@ -52,3 +52,20 @@ export function parseMicroAmount(input: string): bigint {
   }
   return value
 }
+
+/** Matches smart_contracts/common.py compute_bridge_fee. */
+export function computeBridgeFee(gross: bigint, feeBps: bigint, minFee: bigint): bigint {
+  if (gross < 0n || feeBps < 0n || minFee < 0n) {
+    throw new AmountParseError('fee inputs cannot be negative')
+  }
+  const pct = (gross * feeBps + 9_999n) / 10_000n
+  return pct > minFee ? pct : minFee
+}
+
+export function netAfterBridgeFee(gross: bigint, feeBps: bigint, minFee: bigint): bigint {
+  const fee = computeBridgeFee(gross, feeBps, minFee)
+  if (gross <= fee) {
+    throw new AmountParseError('amount must exceed bridge fee')
+  }
+  return gross - fee
+}

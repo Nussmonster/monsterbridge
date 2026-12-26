@@ -24,7 +24,9 @@ from tests.support import (
     asset_balance,
     call_app,
     freeze_time,
+    gross_for_net,
     make_guardians,
+    net_of,
     send,
     sign_admin,
     transfer_asset,
@@ -118,13 +120,13 @@ def test_refund_succeeds_while_paused(env, bridge):  # noqa: F811
     expire(env)
     before = asset_balance(env["client"], env["user_addr"], env["usdc"])
     _submit_refund(env, nonce)
-    assert asset_balance(env["client"], env["user_addr"], env["usdc"]) == before + 300_000
+    assert asset_balance(env["client"], env["user_addr"], env["usdc"]) == before + net_of(300_000)
     assert env["vault"].global_uint("paused") == 1
     assert env["vault"].global_uint("total_locked") == 0
 
 
 def test_execute_unpause_rechecks_vault_impairment(env):  # noqa: F811
-    lock_usdc(env, 100_000)
+    lock_usdc(env, 200_000)
     call_app(env["client"], env["pauser_sk"], env["vault"], "pause()void", [])
     set_frozen(env, env["vault"].address, True)
     call_app(env["client"], env["pauser_sk"], env["vault"], "propose_unpause()void", [])
@@ -181,7 +183,7 @@ def test_relayer_pauses_voi_when_vault_is_impaired(env, bridge, caplog):  # noqa
 
 def test_cleanup_claimed_transfer_returns_mbr_once(env):  # noqa: F811
     nonce = lock(env)
-    mint_locked(env, nonce, 300_000)
+    mint_locked(env, nonce, net_of(300_000))
     assert env["vault"].client.application_box_by_name(
         env["vault"].app_id, b"T" + nonce.to_bytes(8, "big")
     )
@@ -238,23 +240,26 @@ def test_refund_fallback_when_sender_opted_out(env):  # noqa: F811
     expect_fail(lambda: _submit_refund(env, nonce), None, "AlgorandUsdcVault")
     # The failed refund rolled back, so the transfer box is still present.
     _submit_refund(env, nonce, refund_to=fallback)
-    assert asset_balance(env["client"], fallback, env["usdc"]) >= 300_000
+    assert asset_balance(env["client"], fallback, env["usdc"]) >= net_of(300_000)
     _ = fallback_sk
 
 
 def test_refund_bucket_is_independent_of_mint_outflow(env):  # noqa: F811
     other_addr, other_sk = other_user(env)
     first = lock(env, PER_TX_CAP)
-    second = decode_uint64_return(lock_usdc(env, 1, recipient=other_addr, user_sk=other_sk))
+    remaining_refund = PER_TX_CAP - net_of(PER_TX_CAP)
+    second = decode_uint64_return(
+        lock_usdc(env, gross_for_net(remaining_refund + 1), recipient=other_addr, user_sk=other_sk)
+    )
     advance_time([env["client"], env["voi_client"]], env["user_sk"], PAST_DEADLINE)
     freeze_time([env["client"], env["voi_client"]])
     _submit_refund(env, first)
-    assert env["vault"].global_uint("refund_epoch_outflow") == PER_TX_CAP
+    assert env["vault"].global_uint("refund_epoch_outflow") == net_of(PER_TX_CAP)
     used_mint = env["voi"].global_uint("epoch_outflow")
     minter, minter_sk = other_user(env)
     mint_locked(
         env,
-        decode_uint64_return(lock_usdc(env, 1, recipient=minter, user_sk=minter_sk)),
+        decode_uint64_return(lock_usdc(env, gross_for_net(1), recipient=minter, user_sk=minter_sk)),
         1,
         recipient=minter,
     )
@@ -376,6 +381,6 @@ def test_relayer_persists_scan_cursor(env, bridge, tmp_path):  # noqa: F811
         bridge, fetchers(bridge, env["guardians"]), env["deployer_sk"], monitor=monitor
     )
     assert restarted.run_once() == {}
-    later = lock(env, 1)
+    later = lock(env, gross_for_net(1))
     assert restarted.run_once() == {("vault", later): "claimed"}
     assert monitor.relayer_cursor("vault") == later

@@ -3,6 +3,6 @@
 
 // smart_contracts.algorand_usdc_vault.AlgorandUsdcVault.clear_state_program() -> uint64:
 main:
-    // smart_contracts/algorand_usdc_vault.py:106
+    // smart_contracts/algorand_usdc_vault.py:123
     // return False
     err

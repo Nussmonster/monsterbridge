@@ -72,6 +72,10 @@ If too few guardians remain to sign, the recovery account calls `recovery_propos
 
 If recovery was disabled with the zero address, a lost quorum locks the funds permanently.
 
+## Fees, operating reserve, and Voi liquidity
+
+Inspect live fee state with `python scripts/bridgectl.py --config config.json fees`. A guardian quorum updates rates and treasuries with `admin sign set-fee-config` / `admin submit set-fee-config`, passing `--fee-bps`, `--min-fee`, `--ops-reserve-cap`, `--ops-treasury`, and `--voi-liquidity-treasury`. Withdraw operating reserve with `admin sign withdraw-ops-reserve --amount <micro-usdc>`. Anyone holding the submitter key can sweep leftover surplus with `sweep-voi-liquidity --side vault` or `--side voi` once `voi_liquidity_treasury` is set.
+
 ## Relayers
 
 ```bash

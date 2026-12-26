@@ -229,9 +229,13 @@ class Bridge:
         if frozen:
             return "vault USDC holding is frozen by the issuer"
         # Re-read so a release between the two reads is not reported as a loss.
-        locked = int(self.vault.state()["total_locked"])
-        if balance < locked:
-            return f"vault holds {balance} but owes {locked}"
+        vault_state = self.vault.state()
+        locked = int(vault_state["total_locked"])
+        ops = int(vault_state.get("ops_reserve_balance", 0))
+        surplus = int(vault_state.get("voi_liquidity_surplus", 0))
+        required = locked + ops + surplus
+        if balance < required:
+            return f"vault holds {balance} but owes {required}"
         return None
 
     def claim_digest(self, src: Side, dst: Side, dst_state: dict, transfer: Transfer) -> bytes:

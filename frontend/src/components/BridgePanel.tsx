@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useWallet } from '@txnlab/use-wallet-react'
-import { parseUsdcToMicro, formatMicroUsdc } from '../lib/amounts'
+import { parseUsdcToMicro, formatMicroUsdc, computeBridgeFee } from '../lib/amounts'
 import { validateRecipient } from '../lib/address'
 import { assetHolding, clientFor } from '../lib/algod'
 import { formatEpochLength, validateBridgePreconditions } from '../lib/caps'
@@ -67,6 +67,15 @@ export function BridgePanel() {
       return null
     }
   }, [amount])
+
+  const feeBps = getterOrGlobal(sourceStatus, 'get_fee_bps', 'fee_bps')
+  const minFee = getterOrGlobal(sourceStatus, 'get_min_fee', 'min_fee')
+  const bridgeFee =
+    parsedAmount !== null && feeBps !== null && minFee !== null
+      ? computeBridgeFee(parsedAmount, feeBps, minFee)
+      : null
+  const netAmount =
+    parsedAmount !== null && bridgeFee !== null && parsedAmount > bridgeFee ? parsedAmount - bridgeFee : null
 
   useEffect(() => {
     setRecipient(activeAddress ?? '')
@@ -163,6 +172,9 @@ export function BridgePanel() {
       recipientFlagged: recipientFlagged === true,
     })
     if (!check.ok) return check.error
+    if (feeBps === null || minFee === null) return 'Waiting for live fee configuration'
+    const fee = computeBridgeFee(parsedAmount, feeBps, minFee)
+    if (parsedAmount <= fee) return 'Amount must exceed the bridge fee'
     if (optedIn === false) return 'Opt in to the source asset before bridging'
     if (holding !== null && parsedAmount > holding) return 'Amount exceeds wallet asset balance'
     if (recipientOptedIn === false) {
@@ -267,6 +279,20 @@ export function BridgePanel() {
             <span className="mono text-xs text-[var(--muted)]">{parsedAmount.toString()} micro-units</span>
           ) : null}
         </label>
+        <div className="rounded-xl border border-[var(--line)] p-3 text-sm">
+          <div className="flex justify-between gap-4">
+            <span className="text-[var(--muted)]">Gross</span>
+            <span className="mono">{parsedAmount === null ? '—' : formatMicroUsdc(parsedAmount)}</span>
+          </div>
+          <div className="mt-2 flex justify-between gap-4">
+            <span className="text-[var(--muted)]">Bridge Fee</span>
+            <span className="mono">{bridgeFee === null ? '—' : formatMicroUsdc(bridgeFee)}</span>
+          </div>
+          <div className="mt-2 flex justify-between gap-4">
+            <span className="text-[var(--muted)]">Recipient Receives</span>
+            <span className="mono">{netAmount === null ? '—' : formatMicroUsdc(netAmount)}</span>
+          </div>
+        </div>
         <label className="grid gap-1 text-sm">
           <span className="text-[var(--muted)]">
             Recipient on {direction === 'onramp' ? 'Voi' : 'Algorand'}
