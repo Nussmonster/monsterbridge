@@ -111,6 +111,58 @@ def cmd_monitor(args: argparse.Namespace, config: dict) -> int:
     return 1 if found else 0
 
 
+def cmd_fees(args: argparse.Namespace, config: dict) -> int:
+    sides = ("vault", "voi") if args.side == "both" else (args.side,)
+    report = {}
+    for kind in sides:
+        side = load_side(config, kind)
+        state = side.state()
+        report[kind] = {
+            "fee_bps": int(state.get("fee_bps", 0)),
+            "min_fee": int(state.get("min_fee", 0)),
+            "ops_reserve_cap": int(state.get("ops_reserve_cap", 0)),
+            "ops_reserve_balance": int(state.get("ops_reserve_balance", 0)),
+            "voi_liquidity_surplus": int(state.get("voi_liquidity_surplus", 0)),
+            "ops_treasury": _state_address(state.get("ops_treasury")),
+            "voi_liquidity_treasury": _state_address(state.get("voi_liquidity_treasury")),
+        }
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+def _state_address(value: object) -> str:
+    from algosdk import encoding
+
+    if isinstance(value, (bytes, bytearray)) and len(value) == 32:
+        return encoding.encode_address(bytes(value))
+    return ""
+
+
+def cmd_sweep(args: argparse.Namespace, config: dict) -> int:
+    from algosdk import encoding
+
+    side = load_side(config, args.side)
+    state = side.state()
+    raw = state.get("voi_liquidity_treasury", b"")
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) != 32:
+        raise RuntimeError("voi_liquidity_treasury is not configured")
+    treasury = encoding.encode_address(bytes(raw))
+    surplus = int(state.get("voi_liquidity_surplus", 0))
+    if surplus <= 0:
+        raise RuntimeError("no voi liquidity surplus")
+    result = side.call(
+        submitter_key(config),
+        "sweep_voi_liquidity()void",
+        [],
+        boxes=[b"F" + encoding.decode_address(treasury)],
+        assets=[side.asset_id(state)],
+        accounts=[treasury],
+        fee=200_000,
+    )
+    print(json.dumps({"confirmed_round": result["confirmed-round"], "swept": surplus, "treasury": treasury}))
+    return 0
+
+
 def cmd_admin(args: argparse.Namespace, config: dict) -> int:
     side = load_side(config, args.side)
     action = admin.build(
@@ -121,6 +173,12 @@ def cmd_admin(args: argparse.Namespace, config: dict) -> int:
         expiry_round=args.expiry_round,
         address=args.address,
         reason=args.reason.encode() if getattr(args, "reason", "") else b"",
+        fee_bps=args.fee_bps,
+        min_fee=args.min_fee,
+        ops_reserve_cap=args.ops_reserve_cap,
+        ops_treasury=args.ops_treasury,
+        voi_liquidity_treasury=args.voi_liquidity_treasury,
+        amount=args.amount,
     )
     print("\n".join([*action.summary, f"digest: {action.digest.hex()}",
                      f"signatures needed: {action.required}"]), file=sys.stderr)
@@ -164,8 +222,22 @@ def main() -> int:
     p.add_argument("--expiry-round", type=int, default=0)
     p.add_argument("--address", default="")
     p.add_argument("--reason", default="", help="flag reason, 1 to 64 bytes")
+    p.add_argument("--fee-bps", type=int, default=0)
+    p.add_argument("--min-fee", type=int, default=0)
+    p.add_argument("--ops-reserve-cap", type=int, default=0)
+    p.add_argument("--ops-treasury", default="")
+    p.add_argument("--voi-liquidity-treasury", default="")
+    p.add_argument("--amount", type=int, default=0, help="ops reserve withdraw amount")
     p.add_argument("--signatures", nargs="*", type=Path, default=[])
     p.set_defaults(run=cmd_admin)
+
+    p = commands.add_parser("fees", help="print live fee config, reserve, and surplus")
+    p.add_argument("--side", choices=("vault", "voi", "both"), default="both")
+    p.set_defaults(run=cmd_fees)
+
+    p = commands.add_parser("sweep-voi-liquidity", help="permissionlessly sweep Voi liquidity surplus")
+    p.add_argument("--side", required=True, choices=("vault", "voi"))
+    p.set_defaults(run=cmd_sweep)
 
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

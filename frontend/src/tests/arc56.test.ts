@@ -62,6 +62,13 @@ describe('committed ARC-56 specs', () => {
       'get_rotation_nonce',
       'get_transfer_ttl',
       'get_admin_nonce',
+      'get_fee_bps',
+      'get_min_fee',
+      'get_ops_reserve_cap',
+      'get_ops_reserve_balance',
+      'get_voi_liquidity_surplus',
+      'get_ops_treasury',
+      'get_voi_liquidity_treasury',
     ]) {
       expect(vaultGetters).toContain(name)
     }
@@ -77,6 +84,11 @@ describe('committed ARC-56 specs', () => {
       'get_guardian_epoch',
       'get_transfer_ttl',
       'get_admin_nonce',
+      'get_fee_bps',
+      'get_min_fee',
+      'get_ops_reserve_cap',
+      'get_ops_reserve_balance',
+      'get_voi_liquidity_surplus',
     ]) {
       expect(voiGetters).toContain(name)
     }
@@ -85,6 +97,8 @@ describe('committed ARC-56 specs', () => {
   it('keeps parameterized wallet getters out of the no-arg status scan', () => {
     expect(listNoArgReadonlyGetters(vaultSpec).map((method) => method.name)).not.toContain('is_wallet_flagged')
     expect(listNoArgReadonlyGetters(voiSpec).map((method) => method.name)).not.toContain('get_wallet_flag')
+    expect(listNoArgReadonlyGetters(vaultSpec).map((method) => method.name)).not.toContain('get_ops_treasury')
+    expect(listNoArgReadonlyGetters(vaultSpec).map((method) => method.name)).toContain('get_fee_bps')
     expect(getArc56Method(vaultSpec, 'is_wallet_flagged').args.map((arg) => arg.type)).toEqual(['address'])
     expect(getArc56Method(voiSpec, 'is_wallet_flagged').returns.type).toBe('bool')
   })

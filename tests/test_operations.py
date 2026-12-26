@@ -30,8 +30,11 @@ from tests.support import (
     advance_time,
     asset_balance,
     decode_uint64_return,
+    gross_for_net,
     make_guardians,
+    net_of,
     send,
+    transfer_amount,
     transfer_asset,
 )
 from tests.test_bridge import (
@@ -48,6 +51,7 @@ from tests.test_bridge import (
 )
 
 AMOUNT = 300_000
+NET_AMOUNT = net_of(AMOUNT)
 PAST_DEADLINE = TRANSFER_TTL + 1_000
 
 
@@ -81,7 +85,7 @@ def lock(env, amount=AMOUNT):  # noqa: F811
     return decode_uint64_return(lock_usdc(env, amount))
 
 
-def burn(env, amount=AMOUNT):  # noqa: F811
+def burn(env, amount=NET_AMOUNT):  # noqa: F811
     return decode_uint64_return(burn_bridged(env, amount))
 
 
@@ -134,8 +138,9 @@ def test_unmatched_lock_is_refunded_once_and_cannot_then_be_minted(env, bridge):
         "VoiUsdcBridge",
     )
     refund()
-    assert asset_balance(env["client"], env["user_addr"], env["usdc"]) == before
+    assert asset_balance(env["client"], env["user_addr"], env["usdc"]) == before - (AMOUNT - NET_AMOUNT)
     assert env["vault"].global_uint("total_locked") == 0
+    assert env["vault"].global_uint("voi_liquidity_surplus") == AMOUNT - NET_AMOUNT
     expect_fail(refund, "no refundable transfer", "AlgorandUsdcVault")
 
 
@@ -153,16 +158,18 @@ def test_refund_needs_a_quorum_and_only_pays_the_sender(env, bridge):  # noqa: F
 
 
 def test_burn_that_cannot_be_released_is_refunded(env, bridge):  # noqa: F811
-    mint_locked(env, lock(env), AMOUNT)
+    mint_locked(env, lock(env), NET_AMOUNT)
     set_frozen(env, env["user_addr"], True)  # Circle freezes the recipient.
     nonce = burn(env)
-    expect_fail(lambda: release_burned(env, nonce, AMOUNT), "frozen")
+    released = transfer_amount(env["voi"], nonce)
+    expect_fail(lambda: release_burned(env, nonce, released), "frozen")
     relayer = Relayer(bridge, fetchers(bridge, env["guardians"]), env["deployer_sk"])
     assert relayer.run_once()[("voi", nonce)].startswith("pending")
     expire(env)
     assert relayer.run_once() == {("voi", nonce): "refunded"}
-    assert asset_balance(env["voi_client"], env["user_addr"], env["bridged"]) == AMOUNT
-    assert env["voi"].global_uint("total_minted") == env["vault"].global_uint("total_locked") == AMOUNT
+    # Refund returns the stored net principal; the burn fee stays in the Voi reserve.
+    assert asset_balance(env["voi_client"], env["user_addr"], env["bridged"]) == released
+    assert env["voi"].global_uint("total_minted") == env["vault"].global_uint("total_locked") == NET_AMOUNT
 
 
 def test_guardian_refuses_unsafe_signatures(env, bridge):  # noqa: F811
@@ -172,7 +179,7 @@ def test_guardian_refuses_unsafe_signatures(env, bridge):  # noqa: F811
         guardian.attest("refund", "vault", nonce)
     with pytest.raises(Refused, match="no open transfer"):
         guardian.attest("claim", "vault", nonce + 1)
-    mint_locked(env, nonce, AMOUNT)
+    mint_locked(env, nonce, NET_AMOUNT)
     expire(env)
     # The double-spend case: minted on Voi, then a refund requested on Algorand.
     with pytest.raises(Refused, match="already claimed"):
@@ -218,7 +225,7 @@ def test_relayer_completes_transfers_across_a_rotation_without_manual_steps(env,
     burned = burn(env)
     assert relayer.run_once() == {("voi", burned): "claimed"}
     assert relayer.run_once() == {}
-    dust = lock(env, 1)
+    dust = lock(env, gross_for_net(1))
     picky = Relayer(bridge, services, env["deployer_sk"], min_amount=2)
     assert picky.run_once() == {("vault", dust): "skipped: below the relayer's minimum"}
     assert relayer.run_once() == {("vault", dust): "claimed"}
@@ -271,18 +278,19 @@ def test_issuer_freeze_pauses_the_vault_and_stops_new_mints(env, bridge):  # noq
 
 def test_issuer_clawback_halts_and_recapitalization_restores_service(env, bridge):  # noqa: F811
     client = env["client"]
-    mint_locked(env, lock(env), AMOUNT)
-    nonce = burn(env, 100_000)
+    mint_locked(env, lock(env), NET_AMOUNT)
+    nonce = burn(env, 150_000)
+    released = transfer_amount(env["voi"], nonce)
     claw = AssetTransferTxn(
         env["deployer_addr"], client.suggested_params(), env["deployer_addr"], 1,
         env["usdc"], revocation_target=env["vault"].address,
     )
     send(client, claw.sign(env["deployer_sk"]))
     # No first-come-first-served run on what is left.
-    expect_fail(lambda: release_burned(env, nonce, 100_000), "vault under-backed", "AlgorandUsdcVault")
-    expect_fail(lambda: lock_usdc(env, 10), "vault under-backed", "AlgorandUsdcVault")
+    expect_fail(lambda: release_burned(env, nonce, released), "vault under-backed", "AlgorandUsdcVault")
+    expect_fail(lambda: lock_usdc(env, 200_000), "vault under-backed", "AlgorandUsdcVault")
     transfer_asset(client, env["deployer_sk"], env["vault"].address, env["usdc"], 1)
-    release_burned(env, nonce, 100_000)
+    release_burned(env, nonce, released)
 
 
 # --- Guardian custody ------------------------------------------------------
@@ -510,6 +518,7 @@ def test_command_line_ceremony_relay_and_monitor(env, bridge, tmp_path):  # noqa
         "voi": {"algod_url": env["voi_client"].algod_address, "algod_token_env": "T2", "app_id": env["voi"].app_id},
         "guardians": [f"http://127.0.0.1:{s.server_port}" for s in servers],
         "submitter_mnemonic_env": "SUBMITTER",
+        "wallet_monitor_path": str(tmp_path / "wallet_monitor.sqlite"),
         "signer": {"type": "insecure-local", "seed_env": "SEED"},
     }
     path = tmp_path / "config.json"
@@ -531,7 +540,7 @@ def test_command_line_ceremony_relay_and_monitor(env, bridge, tmp_path):  # noqa
     try:
         lock(env, PER_TX_CAP)
         run("relay", "--once")
-        assert env["voi"].global_uint("total_minted") == PER_TX_CAP
+        assert env["voi"].global_uint("total_minted") == net_of(PER_TX_CAP)
         assert json.loads(run("monitor").stdout) == []
         what = ["set-recovery", "--side", "voi", "--address", ZERO_ADDRESS]
         files = []

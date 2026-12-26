@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from algosdk import encoding
 from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
 
@@ -17,17 +18,21 @@ from bridge_lib.attestation import (
     MSG_FLAG_WALLET,
     MSG_GUARDIAN_PROPOSE_UNPAUSE,
     MSG_ROTATE,
+    MSG_SET_FEE_CONFIG,
     MSG_SET_PAUSER,
     MSG_SET_RECOVERY,
     MSG_UNFLAG_WALLET,
     MSG_UNPAUSE,
+    MSG_WITHDRAW_OPS_RESERVE,
     accept_extra,
     admin_digest,
     cancel_rotate_extra,
     flag_wallet_extra,
     rotate_extra,
     set_account_extra,
+    set_fee_config_extra,
     unflag_wallet_extra,
+    withdraw_ops_reserve_extra,
 )
 from bridge_lib.chain import FLAG_BOX_MBR, wallet_boxes
 from bridge_lib.chain import Side
@@ -44,6 +49,8 @@ ACTIONS = (
     "set-recovery",
     "flag-wallet",
     "unflag-wallet",
+    "set-fee-config",
+    "withdraw-ops-reserve",
 )
 
 
@@ -60,6 +67,8 @@ class AdminAction:
     assets: list[int] = field(default_factory=list)
     # Acceptances are positional: every guardian signs, so no indices are sent.
     sends_indices: bool = True
+    extra_accounts: list[str] = field(default_factory=list)
+    fee: int | None = None
 
 
 def split_keys(raw: bytes) -> list[bytes]:
@@ -82,6 +91,12 @@ def build(
     expiry_round: int = 0,
     address: str = "",
     reason: bytes = b"",
+    fee_bps: int = 0,
+    min_fee: int = 0,
+    ops_reserve_cap: int = 0,
+    ops_treasury: str = "",
+    voi_liquidity_treasury: str = "",
+    amount: int = 0,
 ) -> AdminAction:
     if action not in ACTIONS:
         raise ValueError(f"unknown action: {action}")
@@ -194,6 +209,49 @@ def build(
             [address],
             boxes=[b"G", *wallet_boxes(address)[1:]],
         )
+    if action == "set-fee-config":
+        extra = set_fee_config_extra(
+            admin_nonce=int(state["admin_nonce"]),
+            fee_bps=fee_bps,
+            min_fee=min_fee,
+            ops_reserve_cap=ops_reserve_cap,
+            ops_treasury=ops_treasury,
+            voi_liquidity_treasury=voi_liquidity_treasury,
+        )
+        return AdminAction(
+            header
+            + [
+                f"fee_bps: {fee_bps}",
+                f"min_fee: {min_fee}",
+                f"ops_reserve_cap: {ops_reserve_cap}",
+                f"ops_treasury: {ops_treasury}",
+                f"voi_liquidity_treasury: {voi_liquidity_treasury}",
+            ],
+            digest(MSG_SET_FEE_CONFIG, extra),
+            current,
+            quorum,
+            "set_fee_config(uint64,uint64,uint64,address,address,byte[],byte[])void",
+            [fee_bps, min_fee, ops_reserve_cap, ops_treasury, voi_liquidity_treasury],
+        )
+    if action == "withdraw-ops-reserve":
+        extra = withdraw_ops_reserve_extra(admin_nonce=int(state["admin_nonce"]), amount=amount)
+        raw_treasury = state.get("ops_treasury", b"")
+        if not isinstance(raw_treasury, (bytes, bytearray)) or len(raw_treasury) != 32:
+            raise RuntimeError("ops_treasury is not configured")
+        treasury = encoding.encode_address(bytes(raw_treasury))
+        assets = [side.asset_id(state)]
+        return AdminAction(
+            header + [f"withdraw ops reserve: {amount}", f"ops_treasury: {treasury}"],
+            digest(MSG_WITHDRAW_OPS_RESERVE, extra),
+            current,
+            quorum,
+            "withdraw_ops_reserve(uint64,byte[],byte[])void",
+            [amount],
+            boxes=[b"G", *wallet_boxes(treasury)[1:]],
+            assets=assets,
+            extra_accounts=[treasury],
+            fee=200_000,
+        )
     message = MSG_SET_PAUSER if action == "set-pauser" else MSG_SET_RECOVERY
     extra = set_account_extra(admin_nonce=int(state["admin_nonce"]), address=address)
     return AdminAction(
@@ -235,8 +293,9 @@ def submit(side: Side, action: AdminAction, parts: list[dict], sk: str) -> dict:
         raise RuntimeError("pass the combined acceptances to bootstrap instead")
     indices, signatures = combine(action, parts)
     args = [*action.args, *([indices] if action.sends_indices else []), signatures]
-    accounts = [a for a in action.args if isinstance(a, str)]
+    accounts = [a for a in action.args if isinstance(a, str)] + list(action.extra_accounts)
     return side.call(
         sk, action.method, args, payment=action.payment, boxes=action.boxes,
         accounts=accounts, assets=action.assets,
+        **({"fee": action.fee} if action.fee is not None else {}),
     )

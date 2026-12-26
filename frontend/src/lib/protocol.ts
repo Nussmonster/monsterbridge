@@ -15,6 +15,12 @@ export const UINT64_MAX = 0xffffffffffffffffn
 export const HOURLY_CAP = 10_000_000n
 export const HOUR_SECONDS = 3_600n
 
+export const DEFAULT_FEE_BPS = 25n
+export const DEFAULT_MIN_FEE = 100_000n
+export const MAX_FEE_BPS = 100n
+export const MAX_MIN_FEE = 1_000_000n
+export const FEE_DENOMINATOR = 10_000n
+
 export const NULLIFIER_PREFIX = new Uint8Array([0x43]) // "C"
 export const NONCE_PREFIX = new Uint8Array([0x4e]) // "N"
 export const TRANSFER_PREFIX = new Uint8Array([0x54]) // "T"

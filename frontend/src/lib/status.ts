@@ -29,7 +29,11 @@ function decodeGetterValue(value: unknown): bigint {
 }
 
 export function listNoArgReadonlyGetters(spec: Arc56Spec) {
-  return listReadonlyGetters(spec).filter((method) => method.args.length === 0)
+  return listReadonlyGetters(spec).filter(
+    (method) =>
+      method.args.length === 0 &&
+      (method.returns.type === 'uint64' || method.returns.type === 'bool' || method.returns.type === 'byte'),
+  )
 }
 
 export async function readReadonlyGetters(
@@ -119,6 +123,11 @@ function gettersFromGlobals(spec: Arc56Spec, globals: Record<string, bigint | Ui
     get_bridged_asset_id: 'bridged_asset_id',
     get_transfer_ttl: 'transfer_ttl',
     get_admin_nonce: 'admin_nonce',
+    get_fee_bps: 'fee_bps',
+    get_min_fee: 'min_fee',
+    get_ops_reserve_cap: 'ops_reserve_cap',
+    get_ops_reserve_balance: 'ops_reserve_balance',
+    get_voi_liquidity_surplus: 'voi_liquidity_surplus',
   }
   const values: Record<string, bigint> = {}
   for (const getter of listNoArgReadonlyGetters(spec)) {

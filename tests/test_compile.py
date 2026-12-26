@@ -48,6 +48,16 @@ def test_artifacts_exist_and_are_avm_teal() -> None:
             "recovery_propose_rotation",
             "refund",
             "cleanup_claimed_transfer",
+            "set_fee_config",
+            "withdraw_ops_reserve",
+            "sweep_voi_liquidity",
+            "get_fee_bps",
+            "get_min_fee",
+            "get_ops_reserve_cap",
+            "get_ops_reserve_balance",
+            "get_voi_liquidity_surplus",
+            "get_ops_treasury",
+            "get_voi_liquidity_treasury",
         ):
             assert required in methods
 

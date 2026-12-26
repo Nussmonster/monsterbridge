@@ -124,6 +124,16 @@ export function assertExpectedBridgeMethods(): void {
     'get_wallet_hourly_cap',
     'get_epoch_length',
     'is_wallet_flagged',
+    'get_fee_bps',
+    'get_min_fee',
+    'get_ops_reserve_balance',
+    'get_ops_reserve_cap',
+    'get_voi_liquidity_surplus',
+    'get_ops_treasury',
+    'get_voi_liquidity_treasury',
+    'set_fee_config',
+    'withdraw_ops_reserve',
+    'sweep_voi_liquidity',
   ]) {
     getArc56Method(vaultSpec, name)
   }
@@ -139,6 +149,16 @@ export function assertExpectedBridgeMethods(): void {
     'get_epoch_length',
     'is_wallet_flagged',
     'get_bridged_asset_id',
+    'get_fee_bps',
+    'get_min_fee',
+    'get_ops_reserve_balance',
+    'get_ops_reserve_cap',
+    'get_voi_liquidity_surplus',
+    'get_ops_treasury',
+    'get_voi_liquidity_treasury',
+    'set_fee_config',
+    'withdraw_ops_reserve',
+    'sweep_voi_liquidity',
   ]) {
     getArc56Method(voiSpec, name)
   }

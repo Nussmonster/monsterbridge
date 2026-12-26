@@ -26,6 +26,8 @@ MSG_SET_RECOVERY = 9
 MSG_FLAG_WALLET = 10
 MSG_UNFLAG_WALLET = 11
 MSG_CLEANUP_TRANSFER = 12
+MSG_SET_FEE_CONFIG = 13
+MSG_WITHDRAW_OPS_RESERVE = 14
 TRANSFER_PAYLOAD_LENGTH = 10 + 1 + 8 + 8 + 32 + 32 + 8 * 6 + 32
 
 
@@ -146,6 +148,29 @@ def flag_wallet_extra(*, admin_nonce: int, wallet: str, reason: bytes) -> bytes:
 
 def unflag_wallet_extra(*, admin_nonce: int, wallet: str) -> bytes:
     return _u64(admin_nonce) + address_bytes(wallet)
+
+
+def set_fee_config_extra(
+    *,
+    admin_nonce: int,
+    fee_bps: int,
+    min_fee: int,
+    ops_reserve_cap: int,
+    ops_treasury: str,
+    voi_liquidity_treasury: str,
+) -> bytes:
+    return (
+        _u64(admin_nonce)
+        + _u64(fee_bps)
+        + _u64(min_fee)
+        + _u64(ops_reserve_cap)
+        + address_bytes(ops_treasury)
+        + address_bytes(voi_liquidity_treasury)
+    )
+
+
+def withdraw_ops_reserve_extra(*, admin_nonce: int, amount: int) -> bytes:
+    return _u64(admin_nonce) + _u64(amount)
 
 
 def cancel_rotate_extra(

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatMicroUsdc, parseMicroAmount, parseUsdcToMicro } from '../lib/amounts'
+import {
+  computeBridgeFee,
+  formatMicroUsdc,
+  netAfterBridgeFee,
+  parseMicroAmount,
+  parseUsdcToMicro,
+} from '../lib/amounts'
 
 describe('6-decimal BigInt micro-USDC parsing', () => {
   it('parses whole and fractional amounts without floating point', () => {
@@ -37,5 +43,13 @@ describe('6-decimal BigInt micro-USDC parsing', () => {
   it('parses raw micro-unit integer strings', () => {
     expect(parseMicroAmount('500000')).toBe(500_000n)
     expect(() => parseMicroAmount('1.5')).toThrow()
+  })
+
+  it('computes the 0.25% fee with a $0.10 floor and rejects amounts at or below the fee', () => {
+    expect(computeBridgeFee(1_000_000n, 25n, 100_000n)).toBe(100_000n)
+    expect(computeBridgeFee(1_000_000n, 25n, 0n)).toBe(2_500n)
+    expect(computeBridgeFee(10_000_000n, 25n, 100_000n)).toBe(100_000n)
+    expect(netAfterBridgeFee(1_000_000n, 25n, 100_000n)).toBe(900_000n)
+    expect(() => netAfterBridgeFee(100_000n, 25n, 100_000n)).toThrow(/exceed/)
   })
 })
