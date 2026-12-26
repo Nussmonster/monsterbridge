@@ -94,3 +94,23 @@ The suite covers end-to-end on-ramp and off-ramp, replay rejection, duplicate gu
 9. Start the guardian services, at least two relayers, and the monitor. Relayers fetch fresh signatures after a rotation by themselves.
 
 Off-chain signing helpers live in `bridge_lib/attestation.py` and use the same byte layout as `smart_contracts/common.py`.
+
+## Frontend
+
+`frontend/` is an AVM-only React UI for lock, burn, mint, and release. It loads the committed ARC-56 specs from `artifacts/AlgorandUsdcVault.arc56.json` and `artifacts/VoiUsdcBridge.arc56.json` for ABI selectors, readonly getters, and named boxes. There is no EVM wallet stack.
+
+```bash
+cd frontend
+cp .env.example .env.local
+# Set VITE_TESTNET_VAULT_APP_ID and VITE_TESTNET_VOI_APP_ID after deployment.
+npm install
+npm test
+npm run build
+npm run dev
+```
+
+Open the Vite URL, keep **Testnet** selected (Algorand Testnet `algonode.cloud` + Voi Testnet `voi.nodely.dev`), and connect Pera, Defly, Kibisis, or Lute. If App IDs are not in `.env.local`, open **Settings** and paste the vault and Voi bridge app IDs. The status panel reads live ARC-56 getters only after those IDs are configured; it does not show placeholder TVL or history.
+
+**Mainnet** uses Algorand Mainnet + Voi Mainnet and shows an unaudited-contract banner. **LocalNet** uses the custom algod URLs, tokens, and app IDs in Settings or `VITE_LOCALNET_*` variables.
+
+Users must opt in to USDC on Algorand and bUSDC on Voi before receiving those assets. The destination recipient must also be opted in before Lock or Burn. Each lock or burn is a 3-transaction group: a 0.0381 ALGO/VOI transfer-box MBR payment, the asset deposit, then `lock()` or `burn()`. Claim submission expects a guardian attestation JSON object with `src_chain`, `dst_chain`, `src_app_id`, `dst_app_id`, `guardian_epoch`, `nonce`, `asset_id`, `recipient`, `amount`, `deadline`, `guardian_indices`, and `signatures`. After a transfer deadline passes unclaimed, the Refund tab can submit `refund` with a guardian refund attestation JSON containing `nonce`, `guardian_indices`, and `signatures`.
