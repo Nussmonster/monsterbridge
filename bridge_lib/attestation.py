@@ -23,6 +23,9 @@ MSG_SET_PAUSER = 6
 MSG_REFUND = 7
 MSG_ACCEPT_GUARDIANS = 8
 MSG_SET_RECOVERY = 9
+MSG_FLAG_WALLET = 10
+MSG_UNFLAG_WALLET = 11
+MSG_CLEANUP_TRANSFER = 12
 TRANSFER_PAYLOAD_LENGTH = 10 + 1 + 8 + 8 + 32 + 32 + 8 * 6 + 32
 
 
@@ -118,7 +121,13 @@ def accept_extra(*, rotation_nonce: int, guardian_keys: bytes, threshold: int) -
     return _u64(rotation_nonce) + guardian_keys + _u64(threshold)
 
 
-def refund_extra(*, nonce: int, record: bytes) -> bytes:
+def refund_extra(*, nonce: int, record: bytes, refund_to: str) -> bytes:
+    if len(record) != 80:
+        raise ValueError("transfer record must be 80 bytes")
+    return _u64(nonce) + record + address_bytes(refund_to)
+
+
+def cleanup_extra(*, nonce: int, record: bytes) -> bytes:
     if len(record) != 80:
         raise ValueError("transfer record must be 80 bytes")
     return _u64(nonce) + record
@@ -127,6 +136,16 @@ def refund_extra(*, nonce: int, record: bytes) -> bytes:
 def set_account_extra(*, admin_nonce: int, address: str) -> bytes:
     """Extra bytes for MSG_SET_PAUSER and MSG_SET_RECOVERY."""
     return _u64(admin_nonce) + address_bytes(address)
+
+
+def flag_wallet_extra(*, admin_nonce: int, wallet: str, reason: bytes) -> bytes:
+    if not reason or len(reason) > 64:
+        raise ValueError("flag reason must be 1 to 64 bytes")
+    return _u64(admin_nonce) + address_bytes(wallet) + reason
+
+
+def unflag_wallet_extra(*, admin_nonce: int, wallet: str) -> bytes:
+    return _u64(admin_nonce) + address_bytes(wallet)
 
 
 def cancel_rotate_extra(

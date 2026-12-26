@@ -14,17 +14,22 @@ from nacl.signing import VerifyKey
 from bridge_lib.attestation import (
     MSG_ACCEPT_GUARDIANS,
     MSG_CANCEL_ROTATE,
+    MSG_FLAG_WALLET,
     MSG_GUARDIAN_PROPOSE_UNPAUSE,
     MSG_ROTATE,
     MSG_SET_PAUSER,
     MSG_SET_RECOVERY,
+    MSG_UNFLAG_WALLET,
     MSG_UNPAUSE,
     accept_extra,
     admin_digest,
     cancel_rotate_extra,
+    flag_wallet_extra,
     rotate_extra,
     set_account_extra,
+    unflag_wallet_extra,
 )
+from bridge_lib.chain import FLAG_BOX_MBR, wallet_boxes
 from bridge_lib.chain import Side
 from bridge_lib.signers import Signer
 
@@ -37,6 +42,8 @@ ACTIONS = (
     "unpause",
     "set-pauser",
     "set-recovery",
+    "flag-wallet",
+    "unflag-wallet",
 )
 
 
@@ -50,6 +57,7 @@ class AdminAction:
     args: list = field(default_factory=list)
     payment: int | None = None
     boxes: list[bytes] = field(default_factory=lambda: [b"G"])
+    assets: list[int] = field(default_factory=list)
     # Acceptances are positional: every guardian signs, so no indices are sent.
     sends_indices: bool = True
 
@@ -73,6 +81,7 @@ def build(
     threshold: int = 0,
     expiry_round: int = 0,
     address: str = "",
+    reason: bytes = b"",
 ) -> AdminAction:
     if action not in ACTIONS:
         raise ValueError(f"unknown action: {action}")
@@ -153,10 +162,37 @@ def build(
         ready = int(state["unpause_ready_round"])
         if not ready:
             raise RuntimeError("no unpause has been proposed")
+        assets = [int(state["usdc_asset_id"])] if side.kind == "vault" else []
         return AdminAction(
             header + [f"can execute from round: {ready}"],
             digest(MSG_UNPAUSE, ready.to_bytes(8, "big")), current, supermajority,
             "execute_unpause(byte[],byte[])void",
+            assets=assets,
+        )
+    if action == "flag-wallet":
+        extra = flag_wallet_extra(
+            admin_nonce=int(state["admin_nonce"]), wallet=address, reason=reason
+        )
+        return AdminAction(
+            header + [f"flag wallet: {address}", f"reason: {reason.decode(errors='replace')}"],
+            digest(MSG_FLAG_WALLET, extra),
+            current,
+            quorum,
+            "flag_wallet(pay,address,byte[],byte[],byte[])void",
+            [address, reason],
+            payment=FLAG_BOX_MBR,
+            boxes=[b"G", *wallet_boxes(address)[1:]],
+        )
+    if action == "unflag-wallet":
+        extra = unflag_wallet_extra(admin_nonce=int(state["admin_nonce"]), wallet=address)
+        return AdminAction(
+            header + [f"unflag wallet: {address}"],
+            digest(MSG_UNFLAG_WALLET, extra),
+            current,
+            quorum,
+            "unflag_wallet(address,byte[],byte[])void",
+            [address],
+            boxes=[b"G", *wallet_boxes(address)[1:]],
         )
     message = MSG_SET_PAUSER if action == "set-pauser" else MSG_SET_RECOVERY
     extra = set_account_extra(admin_nonce=int(state["admin_nonce"]), address=address)
@@ -200,4 +236,7 @@ def submit(side: Side, action: AdminAction, parts: list[dict], sk: str) -> dict:
     indices, signatures = combine(action, parts)
     args = [*action.args, *([indices] if action.sends_indices else []), signatures]
     accounts = [a for a in action.args if isinstance(a, str)]
-    return side.call(sk, action.method, args, payment=action.payment, boxes=action.boxes, accounts=accounts)
+    return side.call(
+        sk, action.method, args, payment=action.payment, boxes=action.boxes,
+        accounts=accounts, assets=action.assets,
+    )

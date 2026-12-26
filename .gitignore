@@ -8,6 +8,8 @@ tests/__pycache__/
 smart_contracts/__pycache__/
 smart_contracts/artifacts/
 
+wallet_monitor.sqlite
+*.sqlite
 .mypy_cache/
 *.egg-info/
 .coverage

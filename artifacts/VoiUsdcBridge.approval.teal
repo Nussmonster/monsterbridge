@@ -4,170 +4,185 @@
 // algopy.arc4.ARC4Contract.approval_program() -> uint64:
 main:
     intcblock 0 1 2 32 20000 400 2500 1000000 10000000000000000 38100
-    bytecblock 0x151f7c75 "bootstrapped" "guardian_count" "threshold" "guardian_epoch" "admin_nonce" "total_minted" "pending_ready_round" "rotation_nonce" "paused" "unpause_ready_round" "bridged_asset_id" "peer_app_id" "unpause_threshold" 0x47 0x50 "pauser" "per_tx_cap" "epoch_start" "timelock_rounds" "recovery" "epoch_cap" "epoch_outflow" "pending_threshold" "pending_count" "deployer" "local_genesis" "outbound_nonce" "epoch_length" "transfer_ttl" "peer_usdc_asset_id" "peer_genesis" 0x068101
+    bytecblock 0x151f7c75 "bootstrapped" "guardian_count" "admin_nonce" "threshold" "guardian_epoch" "total_minted" "pending_ready_round" "rotation_nonce" "paused" "epoch_length" "unpause_ready_round" "bridged_asset_id" "peer_app_id" "unpause_threshold" 0x47 0x50 "pauser" "per_tx_cap" "wallet_hourly_cap" "timelock_rounds" "recovery" "epoch_cap" "pending_threshold" "pending_count" "deployer" "local_genesis" "outbound_nonce" "epoch_start" "refund_epoch_start" "transfer_ttl" 0x46 "peer_usdc_asset_id" "peer_genesis" "epoch_outflow" "refund_epoch_outflow" 0x54 0x068101
     txn ApplicationID
     bnz main_after_if_else@2
-    // smart_contracts/voi_usdc_bridge.py:61
+    // smart_contracts/voi_usdc_bridge.py:74
     // self.deployer = Global.zero_address
     bytec 25 // "deployer"
     global ZeroAddress
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:62
+    // smart_contracts/voi_usdc_bridge.py:75
     // self.pauser = Global.zero_address
-    bytec 16 // "pauser"
+    bytec 17 // "pauser"
     global ZeroAddress
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:63
+    // smart_contracts/voi_usdc_bridge.py:76
     // self.recovery = Global.zero_address
-    bytec 20 // "recovery"
+    bytec 21 // "recovery"
     global ZeroAddress
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:64
+    // smart_contracts/voi_usdc_bridge.py:77
     // self.bridged_asset_id = UInt64(0)
-    bytec 11 // "bridged_asset_id"
+    bytec 12 // "bridged_asset_id"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:65
+    // smart_contracts/voi_usdc_bridge.py:78
     // self.peer_app_id = UInt64(0)
-    bytec 12 // "peer_app_id"
+    bytec 13 // "peer_app_id"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:66
+    // smart_contracts/voi_usdc_bridge.py:79
     // self.peer_usdc_asset_id = UInt64(0)
-    bytec 30 // "peer_usdc_asset_id"
+    bytec 32 // "peer_usdc_asset_id"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:67
+    // smart_contracts/voi_usdc_bridge.py:80
     // self.local_genesis = Bytes(b"")
     bytec 26 // "local_genesis"
     pushbytes 0x
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:68
+    // smart_contracts/voi_usdc_bridge.py:81
     // self.peer_genesis = Bytes(b"")
-    bytec 31 // "peer_genesis"
+    bytec 33 // "peer_genesis"
     pushbytes 0x
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:69
+    // smart_contracts/voi_usdc_bridge.py:82
     // self.threshold = UInt64(0)
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:70
+    // smart_contracts/voi_usdc_bridge.py:83
     // self.guardian_count = UInt64(0)
     bytec_2 // "guardian_count"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:71
+    // smart_contracts/voi_usdc_bridge.py:84
     // self.unpause_threshold = UInt64(0)
-    bytec 13 // "unpause_threshold"
+    bytec 14 // "unpause_threshold"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:72
+    // smart_contracts/voi_usdc_bridge.py:85
     // self.total_minted = UInt64(0)
     bytec 6 // "total_minted"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:73
+    // smart_contracts/voi_usdc_bridge.py:86
     // self.outbound_nonce = UInt64(0)
     bytec 27 // "outbound_nonce"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:74
+    // smart_contracts/voi_usdc_bridge.py:87
     // self.paused = UInt64(0)
     bytec 9 // "paused"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:75
+    // smart_contracts/voi_usdc_bridge.py:88
     // self.per_tx_cap = UInt64(0)
-    bytec 17 // "per_tx_cap"
+    bytec 18 // "per_tx_cap"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:76
+    // smart_contracts/voi_usdc_bridge.py:89
     // self.epoch_cap = UInt64(0)
-    bytec 21 // "epoch_cap"
+    bytec 22 // "epoch_cap"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:77
+    // smart_contracts/voi_usdc_bridge.py:90
+    // self.wallet_hourly_cap = UInt64(0)
+    bytec 19 // "wallet_hourly_cap"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:91
     // self.epoch_length = UInt64(0)
-    bytec 28 // "epoch_length"
+    bytec 10 // "epoch_length"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:78
+    // smart_contracts/voi_usdc_bridge.py:92
     // self.epoch_start = UInt64(0)
-    bytec 18 // "epoch_start"
+    bytec 28 // "epoch_start"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:79
+    // smart_contracts/voi_usdc_bridge.py:93
     // self.epoch_outflow = UInt64(0)
-    bytec 22 // "epoch_outflow"
+    bytec 34 // "epoch_outflow"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:80
+    // smart_contracts/voi_usdc_bridge.py:94
+    // self.refund_epoch_start = UInt64(0)
+    bytec 29 // "refund_epoch_start"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:95
+    // self.refund_epoch_outflow = UInt64(0)
+    bytec 35 // "refund_epoch_outflow"
+    intc_0 // 0
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:96
     // self.timelock_rounds = UInt64(0)
-    bytec 19 // "timelock_rounds"
+    bytec 20 // "timelock_rounds"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:81
+    // smart_contracts/voi_usdc_bridge.py:97
     // self.pending_ready_round = UInt64(0)
     bytec 7 // "pending_ready_round"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:82
+    // smart_contracts/voi_usdc_bridge.py:98
     // self.pending_threshold = UInt64(0)
     bytec 23 // "pending_threshold"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:83
+    // smart_contracts/voi_usdc_bridge.py:99
     // self.pending_count = UInt64(0)
     bytec 24 // "pending_count"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:84
+    // smart_contracts/voi_usdc_bridge.py:100
     // self.unpause_ready_round = UInt64(0)
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:85
+    // smart_contracts/voi_usdc_bridge.py:101
     // self.bootstrapped = UInt64(0)
     bytec_1 // "bootstrapped"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:86
+    // smart_contracts/voi_usdc_bridge.py:102
     // self.rotation_nonce = UInt64(0)
     bytec 8 // "rotation_nonce"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:87
+    // smart_contracts/voi_usdc_bridge.py:103
     // self.guardian_epoch = UInt64(0)
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:88
+    // smart_contracts/voi_usdc_bridge.py:104
     // self.admin_nonce = UInt64(0)
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:89
+    // smart_contracts/voi_usdc_bridge.py:105
     // self.transfer_ttl = UInt64(0)
-    bytec 29 // "transfer_ttl"
+    bytec 30 // "transfer_ttl"
     intc_0 // 0
     app_global_put
 
 main_after_if_else@2:
-    // smart_contracts/voi_usdc_bridge.py:59
+    // smart_contracts/voi_usdc_bridge.py:72
     // class VoiUsdcBridge(ARC4Contract):
     txn OnCompletion
     !
     assert
     txn ApplicationID
-    bz main_create_NoOp@35
-    pushbytess 0x3208a95b 0xa097aa19 0x016291b2 0x7b74900a 0x00f9e133 0x0178f94b 0x13936367 0xc8ea7c1d 0xba62d386 0xbe88f29c 0xd9741e41 0x643d1412 0x6c11905b 0xacf8afe7 0xe284dd8a 0x22e4c5a0 0x8bf73bcb 0x9f0d4938 0xd40faadf 0x27a267f1 0x017cb037 0x877cb380 0xc650d5a4 0xfc605304 0xbac37b3a 0x2e475948 0x90e8a7a8 0x5441fad9 0x5f484f12 // method "bootstrap(pay,byte[],uint64,byte[])uint64", method "set_peer_app(uint64)void", method "mint(pay,uint64,uint64,address,uint64,uint64,byte[],byte[])void", method "burn(pay,axfer,address)uint64", method "refund(uint64,byte[],byte[])void", method "pause()void", method "propose_unpause()void", method "guardian_propose_unpause(byte[],byte[])void", method "execute_unpause(byte[],byte[])void", method "set_pauser(address,byte[],byte[])void", method "set_recovery(address,byte[],byte[])void", method "propose_rotation(pay,byte[],uint64,uint64,byte[],byte[])void", method "recovery_propose_rotation(pay,byte[],uint64)void", method "execute_rotation(pay,byte[])void", method "cancel_rotation(byte[],byte[])void", method "get_total_minted()uint64", method "get_outbound_nonce()uint64", method "get_bridged_asset_id()uint64", method "get_paused()uint64", method "get_peer_app_id()uint64", method "get_per_tx_cap()uint64", method "get_epoch_cap()uint64", method "get_threshold()uint64", method "get_guardian_count()uint64", method "get_bootstrapped()uint64", method "get_rotation_nonce()uint64", method "get_guardian_epoch()uint64", method "get_transfer_ttl()uint64", method "get_admin_nonce()uint64"
+    bz main_create_NoOp@42
+    pushbytess 0x3208a95b 0xa097aa19 0x016291b2 0x7b74900a 0x804a23a6 0x7b7b758f 0x0178f94b 0x13936367 0xc8ea7c1d 0xba62d386 0xbe88f29c 0xd9741e41 0x8caf35b6 0x69c1dd00 0x643d1412 0x6c11905b 0xacf8afe7 0xe284dd8a 0x22e4c5a0 0x8bf73bcb 0x9f0d4938 0xd40faadf 0x27a267f1 0x017cb037 0x877cb380 0x60aad52e 0x912f284d 0x14bcedd6 0xa9479aa9 0xc650d5a4 0xfc605304 0xbac37b3a 0x2e475948 0x90e8a7a8 0x5441fad9 0x5f484f12 // method "bootstrap(pay,byte[],uint64,byte[])uint64", method "set_peer_app(uint64)void", method "mint(pay,uint64,uint64,address,uint64,uint64,byte[],byte[])void", method "burn(pay,axfer,address)uint64", method "refund(uint64,address,byte[],byte[])void", method "cleanup_claimed_transfer(uint64,byte[],byte[])void", method "pause()void", method "propose_unpause()void", method "guardian_propose_unpause(byte[],byte[])void", method "execute_unpause(byte[],byte[])void", method "set_pauser(address,byte[],byte[])void", method "set_recovery(address,byte[],byte[])void", method "flag_wallet(pay,address,byte[],byte[],byte[])void", method "unflag_wallet(address,byte[],byte[])void", method "propose_rotation(pay,byte[],uint64,uint64,byte[],byte[])void", method "recovery_propose_rotation(pay,byte[],uint64)void", method "execute_rotation(pay,byte[])void", method "cancel_rotation(byte[],byte[])void", method "get_total_minted()uint64", method "get_outbound_nonce()uint64", method "get_bridged_asset_id()uint64", method "get_paused()uint64", method "get_peer_app_id()uint64", method "get_per_tx_cap()uint64", method "get_epoch_cap()uint64", method "get_wallet_hourly_cap()uint64", method "get_epoch_length()uint64", method "is_wallet_flagged(address)bool", method "get_wallet_flag(address)(bool,uint64,byte[])", method "get_threshold()uint64", method "get_guardian_count()uint64", method "get_bootstrapped()uint64", method "get_rotation_nonce()uint64", method "get_guardian_epoch()uint64", method "get_transfer_ttl()uint64", method "get_admin_nonce()uint64"
     txna ApplicationArgs 0
-    match bootstrap set_peer_app mint burn refund pause propose_unpause guardian_propose_unpause execute_unpause set_pauser set_recovery propose_rotation recovery_propose_rotation execute_rotation cancel_rotation get_total_minted get_outbound_nonce get_bridged_asset_id get_paused get_peer_app_id get_per_tx_cap get_epoch_cap get_threshold get_guardian_count get_bootstrapped get_rotation_nonce get_guardian_epoch get_transfer_ttl get_admin_nonce
+    match bootstrap set_peer_app mint burn refund cleanup_claimed_transfer pause propose_unpause guardian_propose_unpause execute_unpause set_pauser set_recovery flag_wallet unflag_wallet propose_rotation recovery_propose_rotation execute_rotation cancel_rotation get_total_minted get_outbound_nonce get_bridged_asset_id get_paused get_peer_app_id get_per_tx_cap get_epoch_cap get_wallet_hourly_cap get_epoch_length is_wallet_flagged get_wallet_flag get_threshold get_guardian_count get_bootstrapped get_rotation_nonce get_guardian_epoch get_transfer_ttl get_admin_nonce
     err
 
-main_create_NoOp@35:
-    // smart_contracts/voi_usdc_bridge.py:59
+main_create_NoOp@42:
+    // smart_contracts/voi_usdc_bridge.py:72
     // class VoiUsdcBridge(ARC4Contract):
     pushbytes 0x8c5a4c03 // method "create(uint64,byte[],byte[],address,uint64,uint64,uint64,uint64,uint64,address)void"
     txna ApplicationArgs 0
@@ -192,9 +207,9 @@ ensure_budget_while_top@1:
     itxn_field TypeEnum
     pushint 5 // DeleteApplication
     itxn_field OnCompletion
-    bytec 32 // 0x068101
+    bytec 37 // 0x068101
     itxn_field ApprovalProgram
-    bytec 32 // 0x068101
+    bytec 37 // 0x068101
     itxn_field ClearStateProgram
     frame_dig -1
     switch ensure_budget_switch_case_0@3 ensure_budget_switch_case_1@4
@@ -219,25 +234,25 @@ ensure_budget_after_while@6:
 
 // smart_contracts.common.assert_safe_payment(txn: uint64) -> void:
 assert_safe_payment:
-    // smart_contracts/common.py:66-67
+    // smart_contracts/common.py:86-87
     // @subroutine
     // def assert_safe_payment(txn: gtxn.PaymentTransaction) -> None:
     proto 1 0
-    // smart_contracts/common.py:68
+    // smart_contracts/common.py:88
     // assert txn.type == TransactionType.Payment, "expected payment"
     frame_dig -1
     gtxns TypeEnum
     intc_1 // pay
     ==
     assert // expected payment
-    // smart_contracts/common.py:69
+    // smart_contracts/common.py:89
     // assert txn.rekey_to == Global.zero_address, "rekey_to must be zero"
     frame_dig -1
     gtxns RekeyTo
     global ZeroAddress
     ==
     assert // rekey_to must be zero
-    // smart_contracts/common.py:70
+    // smart_contracts/common.py:90
     // assert txn.close_remainder_to == Global.zero_address, "close_remainder_to must be zero"
     frame_dig -1
     gtxns CloseRemainderTo
@@ -249,19 +264,19 @@ assert_safe_payment:
 
 // smart_contracts.common.assert_safe_app_call() -> void:
 assert_safe_app_call:
-    // smart_contracts/common.py:83
+    // smart_contracts/common.py:103
     // assert Txn.rekey_to == Global.zero_address, "rekey_to must be zero"
     txn RekeyTo
     global ZeroAddress
     ==
     assert // rekey_to must be zero
-    // smart_contracts/common.py:84
+    // smart_contracts/common.py:104
     // assert Txn.close_remainder_to == Global.zero_address, "close_remainder_to must be zero"
     txn CloseRemainderTo
     global ZeroAddress
     ==
     assert // close_remainder_to must be zero
-    // smart_contracts/common.py:85
+    // smart_contracts/common.py:105
     // assert Txn.asset_close_to == Global.zero_address, "asset_close_to must be zero"
     txn AssetCloseTo
     global ZeroAddress
@@ -272,49 +287,49 @@ assert_safe_app_call:
 
 // smart_contracts.common.admin_digest(action: uint64, guardian_epoch: uint64, extra: bytes) -> bytes:
 admin_digest:
-    // smart_contracts/common.py:193-194
+    // smart_contracts/common.py:213-214
     // @subroutine
     // def admin_digest(action: UInt64, guardian_epoch: UInt64, extra: Bytes) -> Bytes:
     proto 3 1
-    // smart_contracts/common.py:198
+    // smart_contracts/common.py:218
     // + op.itob(action)
     frame_dig -3
     itob
-    // smart_contracts/common.py:196-197
+    // smart_contracts/common.py:216-217
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     pushbytes 0x564f495553444342523101
-    // smart_contracts/common.py:196-198
+    // smart_contracts/common.py:216-218
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(action)
     swap
     concat
-    // smart_contracts/common.py:199
+    // smart_contracts/common.py:219
     // + Global.genesis_hash
     global GenesisHash
-    // smart_contracts/common.py:196-199
+    // smart_contracts/common.py:216-219
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(action)
     // + Global.genesis_hash
     concat
-    // smart_contracts/common.py:200
+    // smart_contracts/common.py:220
     // + op.itob(Global.current_application_id.id)
     global CurrentApplicationID
     itob
-    // smart_contracts/common.py:196-200
+    // smart_contracts/common.py:216-220
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(action)
     // + Global.genesis_hash
     // + op.itob(Global.current_application_id.id)
     concat
-    // smart_contracts/common.py:201
+    // smart_contracts/common.py:221
     // + op.itob(guardian_epoch)
     frame_dig -2
     itob
-    // smart_contracts/common.py:196-201
+    // smart_contracts/common.py:216-221
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(action)
@@ -322,7 +337,7 @@ admin_digest:
     // + op.itob(Global.current_application_id.id)
     // + op.itob(guardian_epoch)
     concat
-    // smart_contracts/common.py:196-202
+    // smart_contracts/common.py:216-222
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(action)
@@ -332,7 +347,7 @@ admin_digest:
     // + extra
     frame_dig -1
     concat
-    // smart_contracts/common.py:195-203
+    // smart_contracts/common.py:215-223
     // return op.sha512_256(
     //     Bytes(PROTOCOL_TAG)
     //     + Bytes(b"\x01")
@@ -346,15 +361,43 @@ admin_digest:
     retsub
 
 
+// smart_contracts.common.assert_wallet_not_flagged(wallet: bytes) -> void:
+assert_wallet_not_flagged:
+    // smart_contracts/common.py:251-252
+    // @subroutine
+    // def assert_wallet_not_flagged(wallet: Account) -> None:
+    proto 1 0
+    // smart_contracts/common.py:253
+    // assert wallet != Global.zero_address, "zero wallet"
+    frame_dig -1
+    global ZeroAddress
+    !=
+    assert // zero wallet
+    // smart_contracts/common.py:248
+    // return Bytes(FLAG_PREFIX) + wallet.bytes
+    bytec 31 // 0x46
+    frame_dig -1
+    concat
+    // smart_contracts/common.py:313
+    // _value, exists = op.Box.get(key)
+    box_len
+    bury 1
+    // smart_contracts/common.py:254
+    // assert not box_exists(flag_key(wallet)), "wallet is flagged"
+    !
+    assert // wallet is flagged
+    retsub
+
+
 // smart_contracts.common.validate_guardian_set(keys: bytes, threshold: uint64) -> uint64:
 validate_guardian_set:
-    // smart_contracts/common.py:264-265
+    // smart_contracts/common.py:322-323
     // @subroutine
     // def validate_guardian_set(keys: Bytes, threshold: UInt64) -> UInt64:
     proto 2 1
     intc_0 // 0
     pushbytes ""
-    // smart_contracts/common.py:266
+    // smart_contracts/common.py:324
     // assert keys.length % 32 == 0, "guardian keys must be 32-byte aligned"
     frame_dig -2
     len
@@ -363,23 +406,23 @@ validate_guardian_set:
     %
     !
     assert // guardian keys must be 32-byte aligned
-    // smart_contracts/common.py:267
+    // smart_contracts/common.py:325
     // count = keys.length // 32
     intc_3 // 32
     /
     dupn 2
-    // smart_contracts/common.py:268
+    // smart_contracts/common.py:326
     // assert count >= MIN_GUARDIANS, "need at least 3 guardians"
     pushint 3
     >=
     assert // need at least 3 guardians
-    // smart_contracts/common.py:269
+    // smart_contracts/common.py:327
     // assert count <= MAX_GUARDIANS, "too many guardians"
     dup
     pushint 7
     <=
     assert // too many guardians
-    // smart_contracts/common.py:270
+    // smart_contracts/common.py:328
     // assert threshold > count // 2, "threshold must be a strict majority"
     dup
     intc_2 // 2
@@ -387,29 +430,29 @@ validate_guardian_set:
     frame_dig -1
     <
     assert // threshold must be a strict majority
-    // smart_contracts/common.py:271
+    // smart_contracts/common.py:329
     // assert threshold <= count, "threshold exceeds guardian count"
     frame_dig -1
     >=
     assert // threshold exceeds guardian count
-    // smart_contracts/common.py:273
+    // smart_contracts/common.py:331
     // for i in urange(MAX_GUARDIANS):
     intc_0 // 0
 
 validate_guardian_set_for_header@1:
-    // smart_contracts/common.py:273
+    // smart_contracts/common.py:331
     // for i in urange(MAX_GUARDIANS):
     dup
     pushint 7
     <
     bz validate_guardian_set_after_for@12
-    // smart_contracts/common.py:274
+    // smart_contracts/common.py:332
     // if i < count:
     dup
     dig 2
     <
     bz validate_guardian_set_after_if_else@10
-    // smart_contracts/common.py:275
+    // smart_contracts/common.py:333
     // key_i = op.extract(keys, i * 32, 32)
     dup
     intc_3 // 32
@@ -420,32 +463,32 @@ validate_guardian_set_for_header@1:
     extract3
     dup
     frame_bury 0
-    // smart_contracts/common.py:272
+    // smart_contracts/common.py:330
     // zero = Bytes(b"\x00" * 32)
     pushbytes 0x0000000000000000000000000000000000000000000000000000000000000000
-    // smart_contracts/common.py:276
+    // smart_contracts/common.py:334
     // assert key_i != zero, "guardian key cannot be zero"
     !=
     assert // guardian key cannot be zero
-    // smart_contracts/common.py:277
+    // smart_contracts/common.py:335
     // for j in urange(MAX_GUARDIANS):
     intc_0 // 0
     frame_bury 1
 
 validate_guardian_set_for_header@4:
-    // smart_contracts/common.py:277
+    // smart_contracts/common.py:335
     // for j in urange(MAX_GUARDIANS):
     frame_dig 1
     pushint 7
     <
     bz validate_guardian_set_after_if_else@10
-    // smart_contracts/common.py:278
+    // smart_contracts/common.py:336
     // if j < i:
     frame_dig 1
     dig 1
     <
     bz validate_guardian_set_after_if_else@7
-    // smart_contracts/common.py:279
+    // smart_contracts/common.py:337
     // assert key_i != op.extract(keys, j * 32, 32), "duplicate guardian key"
     frame_dig 1
     intc_3 // 32
@@ -459,7 +502,7 @@ validate_guardian_set_for_header@4:
     assert // duplicate guardian key
 
 validate_guardian_set_after_if_else@7:
-    // smart_contracts/common.py:277
+    // smart_contracts/common.py:335
     // for j in urange(MAX_GUARDIANS):
     frame_dig 1
     intc_1 // 1
@@ -468,7 +511,7 @@ validate_guardian_set_after_if_else@7:
     b validate_guardian_set_for_header@4
 
 validate_guardian_set_after_if_else@10:
-    // smart_contracts/common.py:273
+    // smart_contracts/common.py:331
     // for i in urange(MAX_GUARDIANS):
     intc_1 // 1
     +
@@ -476,7 +519,7 @@ validate_guardian_set_after_if_else@10:
 
 validate_guardian_set_after_for@12:
     pop
-    // smart_contracts/common.py:280
+    // smart_contracts/common.py:338
     // return count
     frame_bury 0
     retsub
@@ -484,7 +527,7 @@ validate_guardian_set_after_for@12:
 
 // smart_contracts.common.verify_m_of_n(digest: bytes, indices: bytes, signatures: bytes, guardian_count: uint64, required: uint64) -> void:
 verify_m_of_n:
-    // smart_contracts/common.py:283-290
+    // smart_contracts/common.py:341-348
     // @subroutine
     // def verify_m_of_n(
     //     digest: Bytes,
@@ -494,33 +537,33 @@ verify_m_of_n:
     //     required: UInt64,
     // ) -> None:
     proto 5 0
-    // smart_contracts/common.py:292
+    // smart_contracts/common.py:350
     // assert guardian_count >= MIN_GUARDIANS, "guardians not initialized"
     frame_dig -2
     pushint 3
     >=
     assert // guardians not initialized
-    // smart_contracts/common.py:293
+    // smart_contracts/common.py:351
     // assert required > 0, "threshold must be non-zero"
     frame_dig -1
     assert // threshold must be non-zero
-    // smart_contracts/common.py:294
+    // smart_contracts/common.py:352
     // n = indices.length
     frame_dig -4
     len
     dupn 2
-    // smart_contracts/common.py:295
+    // smart_contracts/common.py:353
     // assert n >= required, "below threshold"
     frame_dig -1
     >=
     assert // below threshold
-    // smart_contracts/common.py:296
+    // smart_contracts/common.py:354
     // assert n <= guardian_count, "too many signatures"
     dup
     frame_dig -2
     <=
     assert // too many signatures
-    // smart_contracts/common.py:297
+    // smart_contracts/common.py:355
     // assert signatures.length == n * 64, "signature length mismatch"
     frame_dig -3
     len
@@ -529,28 +572,28 @@ verify_m_of_n:
     *
     ==
     assert // signature length mismatch
-    // smart_contracts/common.py:298
+    // smart_contracts/common.py:356
     // prev = UInt64(0)
     intc_0 // 0
     swap
-    // smart_contracts/common.py:299
+    // smart_contracts/common.py:357
     // for i in urange(MAX_GUARDIANS):
     intc_0 // 0
 
 verify_m_of_n_for_header@1:
-    // smart_contracts/common.py:299
+    // smart_contracts/common.py:357
     // for i in urange(MAX_GUARDIANS):
     dup
     pushint 7
     <
     bz verify_m_of_n_after_for@8
-    // smart_contracts/common.py:300
+    // smart_contracts/common.py:358
     // if i < n:
     dup
     dig 2
     <
     bz verify_m_of_n_after_if_else@6
-    // smart_contracts/common.py:301
+    // smart_contracts/common.py:359
     // idx = op.getbyte(indices, i)
     frame_dig -4
     dig 1
@@ -559,15 +602,15 @@ verify_m_of_n_for_header@1:
     getbyte
     dup
     cover 2
-    // smart_contracts/common.py:302
+    // smart_contracts/common.py:360
     // assert idx < guardian_count, "guardian index out of range"
     frame_dig -2
     <
     assert // guardian index out of range
-    // smart_contracts/common.py:303
+    // smart_contracts/common.py:361
     // if i > 0:
     bz verify_m_of_n_after_if_else@5
-    // smart_contracts/common.py:304
+    // smart_contracts/common.py:362
     // assert idx > prev, "guardian indices must be strictly ascending"
     dup
     frame_dig 0
@@ -575,16 +618,16 @@ verify_m_of_n_for_header@1:
     assert // guardian indices must be strictly ascending
 
 verify_m_of_n_after_if_else@5:
-    // smart_contracts/common.py:261
+    // smart_contracts/common.py:319
     // return op.Box.extract(Bytes(GUARDIAN_BOX), index * 32, 32)
     dup
     intc_3 // 32
     *
-    bytec 14 // 0x47
+    bytec 15 // 0x47
     swap
     intc_3 // 32
     box_extract
-    // smart_contracts/common.py:307
+    // smart_contracts/common.py:365
     // sig = op.extract(signatures, i * 64, 64)
     dig 2
     pushint 64
@@ -593,7 +636,7 @@ verify_m_of_n_after_if_else@5:
     swap
     pushint 64
     extract3
-    // smart_contracts/common.py:308
+    // smart_contracts/common.py:366
     // assert op.ed25519verify_bare(digest, sig, pubkey), "invalid guardian signature"
     frame_dig -5
     swap
@@ -603,7 +646,7 @@ verify_m_of_n_after_if_else@5:
     frame_bury 0
 
 verify_m_of_n_after_if_else@6:
-    // smart_contracts/common.py:299
+    // smart_contracts/common.py:357
     // for i in urange(MAX_GUARDIANS):
     intc_1 // 1
     +
@@ -613,75 +656,288 @@ verify_m_of_n_after_for@8:
     retsub
 
 
-// smart_contracts.common.apply_rate_limit(amount: uint64, per_tx_cap: uint64, epoch_cap: uint64, epoch_length: uint64, epoch_start: uint64, epoch_outflow: uint64) -> uint64, uint64:
-apply_rate_limit:
-    // smart_contracts/common.py:324-332
+// smart_contracts.common.refill_bucket(epoch_cap: uint64, epoch_length: uint64, last_ts: uint64, current_used: uint64) -> uint64, uint64:
+refill_bucket:
+    // smart_contracts/common.py:382-388
     // @subroutine
-    // def apply_rate_limit(
-    //     amount: UInt64,
-    //     per_tx_cap: UInt64,
+    // def refill_bucket(
     //     epoch_cap: UInt64,
     //     epoch_length: UInt64,
-    //     epoch_start: UInt64,
-    //     epoch_outflow: UInt64,
+    //     last_ts: UInt64,
+    //     current_used: UInt64,
     // ) -> tuple[UInt64, UInt64]:
-    proto 6 2
-    // smart_contracts/common.py:333
-    // assert amount > 0, "amount must be non-zero"
-    frame_dig -6
-    assert // amount must be non-zero
-    // smart_contracts/common.py:334
-    // assert amount <= per_tx_cap, "per-transaction cap exceeded"
-    frame_dig -6
-    frame_dig -5
-    <=
-    assert // per-transaction cap exceeded
-    // smart_contracts/common.py:337
-    // if Global.round >= start + epoch_length:
-    global Round
-    frame_dig -2
+    proto 4 2
+    pushbytes ""
+    dup
+    // smart_contracts/common.py:397
+    // assert epoch_length > 0, "epoch_length required"
     frame_dig -3
-    +
+    assert // epoch_length required
+    // smart_contracts/common.py:398
+    // now = Global.latest_timestamp
+    global LatestTimestamp
+    // smart_contracts/common.py:399
+    // if current_used == 0:
+    frame_dig -1
+    bnz refill_bucket_after_if_else@2
+    // smart_contracts/common.py:400
+    // return now, UInt64(0)
+    intc_0 // 0
+    uncover 3
+    uncover 3
+    retsub
+
+refill_bucket_after_if_else@2:
+    // smart_contracts/common.py:402
+    // assert now >= last_ts, "timestamp moved backwards"
+    dupn 2
+    frame_dig -2
     >=
-    bnz apply_rate_limit_if_body@1
+    assert // timestamp moved backwards
+    // smart_contracts/common.py:403
+    // elapsed = now - last_ts
+    frame_dig -2
+    -
+    dup
+    frame_bury 0
+    // smart_contracts/common.py:404
+    // if elapsed >= epoch_length:
+    frame_dig -3
+    >=
+    bz refill_bucket_after_if_else@4
+    // smart_contracts/common.py:405
+    // return now, UInt64(0)
+    intc_0 // 0
+    uncover 3
+    uncover 3
+    retsub
+
+refill_bucket_after_if_else@4:
+    // smart_contracts/common.py:407
+    // if elapsed > 0:
+    frame_dig 0
+    bz refill_bucket_after_if_else@10
+    // smart_contracts/common.py:408
+    // high, low = op.mulw(elapsed, epoch_cap)
+    frame_dig 0
+    frame_dig -4
+    mulw
+    // smart_contracts/common.py:410
+    // high, low, UInt64(0), epoch_length
+    intc_0 // 0
+    // smart_contracts/common.py:409-411
+    // quot_high, quot_low, _rem_high, _rem_low = op.divmodw(
+    //     high, low, UInt64(0), epoch_length
+    // )
+    frame_dig -3
+    divmodw
+    popn 2
+    dup
+    cover 2
+    frame_bury 1
+    // smart_contracts/common.py:412
+    // assert quot_high == 0, "refill quotient overflow"
+    !
+    assert // refill quotient overflow
+    // smart_contracts/common.py:414
+    // if refilled >= current_used:
+    frame_dig -1
+    >=
+    bz refill_bucket_after_if_else@7
+    // smart_contracts/common.py:415
+    // return now, UInt64(0)
+    intc_0 // 0
+    uncover 3
+    uncover 3
+    retsub
+
+refill_bucket_after_if_else@7:
+    // smart_contracts/common.py:416
+    // if refilled > 0:
+    frame_dig 1
+    bz refill_bucket_after_if_else@10
+    // smart_contracts/common.py:417
+    // return now, current_used - refilled
+    frame_dig -1
+    frame_dig 1
+    -
+    uncover 3
+    uncover 3
+    retsub
+
+refill_bucket_after_if_else@10:
+    // smart_contracts/common.py:418-419
+    //     # refilled == 0: keep last_ts so rapid small waits still accumulate.
+    // return last_ts, current_used
     frame_dig -2
     frame_dig -1
+    frame_bury 1
+    frame_bury 0
+    retsub
 
-apply_rate_limit_after_if_else@2:
-    // smart_contracts/common.py:115
+
+// smart_contracts.common.apply_wallet_rate_limit(wallet: bytes, amount: uint64, wallet_hourly_cap: uint64, epoch_length: uint64) -> void:
+apply_wallet_rate_limit:
+    // smart_contracts/common.py:444-450
+    // @subroutine
+    // def apply_wallet_rate_limit(
+    //     wallet: Account,
+    //     amount: UInt64,
+    //     wallet_hourly_cap: UInt64,
+    //     epoch_length: UInt64,
+    // ) -> None:
+    proto 4 0
+    // smart_contracts/common.py:452
+    // assert amount > 0, "amount must be non-zero"
+    frame_dig -3
+    assert // amount must be non-zero
+    // smart_contracts/common.py:453
+    // assert amount <= wallet_hourly_cap, "wallet hourly cap exceeded"
+    frame_dig -3
+    frame_dig -2
+    <=
+    assert // wallet hourly cap exceeded
+    // smart_contracts/common.py:243
+    // return Bytes(WALLET_BUCKET_PREFIX) + wallet.bytes
+    pushbytes 0x57
+    frame_dig -4
+    concat
+    dup
+    // smart_contracts/common.py:455
+    // value, exists = op.Box.get(key)
+    box_get
+    // smart_contracts/common.py:456
+    // last_ts = UInt64(0)
+    intc_0 // 0
+    cover 3
+    // smart_contracts/common.py:457
+    // current_used = UInt64(0)
+    intc_0 // 0
+    cover 3
+    // smart_contracts/common.py:458
+    // if exists:
+    bz apply_wallet_rate_limit_else_body@2
+    // smart_contracts/common.py:459
+    // assert value.length == WALLET_BUCKET_VALUE_LEN, "wallet bucket length"
+    dup
+    len
+    pushint 16
+    ==
+    assert // wallet bucket length
+    // smart_contracts/common.py:460
+    // last_ts = op.extract_uint64(value, 0)
+    dup
+    intc_0 // 0
+    extract_uint64
+    frame_bury 0
+    // smart_contracts/common.py:461
+    // current_used = op.extract_uint64(value, 8)
+    pushint 8
+    extract_uint64
+    frame_bury 1
+
+apply_wallet_rate_limit_after_if_else@3:
+    // smart_contracts/common.py:464-466
+    // last_ts, current_used = refill_bucket(
+    //     wallet_hourly_cap, epoch_length, last_ts, current_used
+    // )
+    frame_dig -2
+    frame_dig -1
+    frame_dig 0
+    frame_dig 1
+    callsub refill_bucket
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    frame_dig -6
+    frame_dig -3
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/common.py:341
-    // assert outflow <= epoch_cap, "epoch rate limit exceeded"
+    // smart_contracts/common.py:468
+    // assert new_used <= wallet_hourly_cap, "wallet hourly rate limit exceeded"
     dup
-    frame_dig -4
+    frame_dig -2
     <=
-    assert // epoch rate limit exceeded
-    // smart_contracts/common.py:342
-    // return start, outflow
+    assert // wallet hourly rate limit exceeded
+    // smart_contracts/common.py:469
+    // op.Box.put(key, op.itob(last_ts) + op.itob(new_used))
+    swap
+    itob
+    swap
+    itob
+    concat
+    box_put
     retsub
 
-apply_rate_limit_if_body@1:
-    // smart_contracts/common.py:338
-    // start = Global.round
-    global Round
-    // smart_contracts/common.py:339
-    // outflow = UInt64(0)
+apply_wallet_rate_limit_else_body@2:
+    pop
+    // smart_contracts/common.py:463
+    // assert op.Box.create(key, WALLET_BUCKET_VALUE_LEN), "wallet bucket create failed"
+    dup
+    pushint 16
+    box_create
+    assert // wallet bucket create failed
+    b apply_wallet_rate_limit_after_if_else@3
+
+
+// smart_contracts.common.wallet_flag_record(wallet: bytes) -> uint64, uint64, bytes:
+wallet_flag_record:
+    // smart_contracts/common.py:491-492
+    // @subroutine
+    // def wallet_flag_record(wallet: Account) -> tuple[bool, UInt64, Bytes]:
+    proto 1 3
+    // smart_contracts/common.py:248
+    // return Bytes(FLAG_PREFIX) + wallet.bytes
+    bytec 31 // 0x46
+    frame_dig -1
+    concat
+    // smart_contracts/common.py:493
+    // value, exists = op.Box.get(flag_key(wallet))
+    box_get
+    // smart_contracts/common.py:494
+    // if not exists:
+    bnz wallet_flag_record_after_if_else@2
+    // smart_contracts/common.py:495
+    // return False, UInt64(0), Bytes(b"")
     intc_0 // 0
-    b apply_rate_limit_after_if_else@2
+    dup
+    pushbytes 0x
+    uncover 3
+    retsub
+
+wallet_flag_record_after_if_else@2:
+    // smart_contracts/common.py:496
+    // assert value.length >= 8, "flag record length"
+    dup
+    len
+    dup
+    pushint 8
+    >=
+    assert // flag record length
+    // smart_contracts/common.py:497
+    // return True, op.extract_uint64(value, 0), op.extract(value, 8, value.length - 8)
+    dig 1
+    intc_0 // 0
+    extract_uint64
+    swap
+    pushint 8
+    -
+    uncover 2
+    pushint 8
+    uncover 2
+    extract3
+    intc_1 // 1
+    cover 2
+    retsub
 
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.create[routing]() -> void:
 create:
-    // smart_contracts/voi_usdc_bridge.py:96
+    // smart_contracts/voi_usdc_bridge.py:112
     // @arc4.abimethod(create="require")
     txna ApplicationArgs 1
     dup
@@ -759,155 +1015,165 @@ create:
     intc_3 // 32
     ==
     assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
-    // smart_contracts/voi_usdc_bridge.py:110
+    // smart_contracts/voi_usdc_bridge.py:126
     // assert_safe_app_call()
     callsub assert_safe_app_call
-    // smart_contracts/voi_usdc_bridge.py:111
+    // smart_contracts/voi_usdc_bridge.py:127
     // assert peer_usdc_asset_id > 0, "peer usdc asset id required"
     dig 9
     assert // peer usdc asset id required
-    // smart_contracts/common.py:101
+    // smart_contracts/common.py:121
     // assert local_genesis.length == 32, "local genesis must be 32 bytes"
     dig 8
     len
     intc_3 // 32
     ==
     assert // local genesis must be 32 bytes
-    // smart_contracts/common.py:102
+    // smart_contracts/common.py:122
     // assert peer_genesis.length == 32, "peer genesis must be 32 bytes"
     dig 7
     len
     intc_3 // 32
     ==
     assert // peer genesis must be 32 bytes
-    // smart_contracts/common.py:103
+    // smart_contracts/common.py:123
     // assert local_genesis != peer_genesis, "local and peer genesis must differ"
     dig 8
     dig 8
     !=
     assert // local and peer genesis must differ
-    // smart_contracts/common.py:90
+    // smart_contracts/common.py:110
     // assert Global.genesis_hash == expected, "wrong local genesis hash"
     global GenesisHash
     dig 9
     ==
     assert // wrong local genesis hash
-    // smart_contracts/common.py:105
+    // smart_contracts/common.py:125
     // assert epoch_length > 0, "epoch_length required"
     dig 3
     assert // epoch_length required
-    // smart_contracts/common.py:106
+    // smart_contracts/common.py:126
     // assert epoch_length <= MAX_EPOCH_LENGTH, "epoch_length exceeds maximum"
     dig 3
     intc 7 // 1000000
     <=
     assert // epoch_length exceeds maximum
-    // smart_contracts/common.py:107
+    // smart_contracts/common.py:127
     // assert timelock_rounds > 0, "timelock required"
     dig 2
     assert // timelock required
-    // smart_contracts/common.py:108
+    // smart_contracts/common.py:128
     // assert timelock_rounds <= MAX_TIMELOCK_ROUNDS, "timelock exceeds maximum"
     dig 2
     intc 7 // 1000000
     <=
     assert // timelock exceeds maximum
-    // smart_contracts/common.py:109
+    // smart_contracts/common.py:129
     // assert transfer_ttl >= MIN_TRANSFER_TTL, "transfer_ttl below minimum"
     dig 1
     pushint 3600
     >=
     assert // transfer_ttl below minimum
-    // smart_contracts/common.py:110
+    // smart_contracts/common.py:130
     // assert transfer_ttl <= MAX_TRANSFER_TTL, "transfer_ttl exceeds maximum"
     dig 1
     pushint 2592000
     <=
     assert // transfer_ttl exceeds maximum
-    // smart_contracts/voi_usdc_bridge.py:115
+    // smart_contracts/voi_usdc_bridge.py:131
     // assert per_tx_cap > 0, "per_tx_cap required"
     dig 5
     assert // per_tx_cap required
-    // smart_contracts/voi_usdc_bridge.py:116
+    // smart_contracts/voi_usdc_bridge.py:132
     // assert epoch_cap >= per_tx_cap, "epoch_cap must cover per_tx_cap"
     dig 4
     dig 6
     >=
     assert // epoch_cap must cover per_tx_cap
-    // smart_contracts/voi_usdc_bridge.py:117
+    // smart_contracts/voi_usdc_bridge.py:133
     // assert pauser != Global.zero_address, "pauser required"
     dig 6
     global ZeroAddress
     !=
     assert // pauser required
-    // smart_contracts/voi_usdc_bridge.py:118-119
+    // smart_contracts/voi_usdc_bridge.py:134-135
     // # recovery may be the zero address, which disables recovery rotation.
     // assert recovery != pauser, "recovery and pauser must differ"
     dup
     dig 7
     !=
     assert // recovery and pauser must differ
-    // smart_contracts/voi_usdc_bridge.py:121
+    // smart_contracts/voi_usdc_bridge.py:137
     // self.deployer = Txn.sender
     bytec 25 // "deployer"
     txn Sender
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:122
+    // smart_contracts/voi_usdc_bridge.py:138
     // self.pauser = pauser
-    bytec 16 // "pauser"
+    bytec 17 // "pauser"
     uncover 7
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:123
+    // smart_contracts/voi_usdc_bridge.py:139
     // self.recovery = recovery
-    bytec 20 // "recovery"
+    bytec 21 // "recovery"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:124
+    // smart_contracts/voi_usdc_bridge.py:140
     // self.peer_usdc_asset_id = peer_usdc_asset_id
-    bytec 30 // "peer_usdc_asset_id"
+    bytec 32 // "peer_usdc_asset_id"
     uncover 8
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:125
+    // smart_contracts/voi_usdc_bridge.py:141
     // self.local_genesis = local_genesis
     bytec 26 // "local_genesis"
     uncover 7
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:126
+    // smart_contracts/voi_usdc_bridge.py:142
     // self.peer_genesis = peer_genesis
-    bytec 31 // "peer_genesis"
+    bytec 33 // "peer_genesis"
     uncover 6
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:127
+    // smart_contracts/voi_usdc_bridge.py:143
     // self.per_tx_cap = per_tx_cap
-    bytec 17 // "per_tx_cap"
+    bytec 18 // "per_tx_cap"
     uncover 5
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:128
+    // smart_contracts/voi_usdc_bridge.py:144
     // self.epoch_cap = epoch_cap
-    bytec 21 // "epoch_cap"
+    bytec 22 // "epoch_cap"
+    dig 4
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:145
+    // self.wallet_hourly_cap = epoch_cap
+    bytec 19 // "wallet_hourly_cap"
     uncover 4
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:129
+    // smart_contracts/voi_usdc_bridge.py:146
     // self.epoch_length = epoch_length
-    bytec 28 // "epoch_length"
+    bytec 10 // "epoch_length"
     uncover 3
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:130
-    // self.epoch_start = Global.round
-    bytec 18 // "epoch_start"
-    global Round
+    // smart_contracts/voi_usdc_bridge.py:147
+    // self.epoch_start = Global.latest_timestamp
+    bytec 28 // "epoch_start"
+    global LatestTimestamp
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:131
+    // smart_contracts/voi_usdc_bridge.py:148
+    // self.refund_epoch_start = Global.latest_timestamp
+    bytec 29 // "refund_epoch_start"
+    global LatestTimestamp
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:149
     // self.timelock_rounds = timelock_rounds
-    bytec 19 // "timelock_rounds"
+    bytec 20 // "timelock_rounds"
     uncover 2
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:132
+    // smart_contracts/voi_usdc_bridge.py:150
     // self.transfer_ttl = transfer_ttl
-    bytec 29 // "transfer_ttl"
+    bytec 30 // "transfer_ttl"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:96
+    // smart_contracts/voi_usdc_bridge.py:112
     // @arc4.abimethod(create="require")
     intc_1 // 1
     return
@@ -915,7 +1181,7 @@ create:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.bootstrap[routing]() -> void:
 bootstrap:
-    // smart_contracts/voi_usdc_bridge.py:134
+    // smart_contracts/voi_usdc_bridge.py:152
     // @arc4.abimethod
     txn GroupIndex
     intc_1 // 1
@@ -959,15 +1225,15 @@ bootstrap:
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
     cover 3
-    // smart_contracts/voi_usdc_bridge.py:142
+    // smart_contracts/voi_usdc_bridge.py:160
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:143
+    // smart_contracts/voi_usdc_bridge.py:161
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:144
+    // smart_contracts/voi_usdc_bridge.py:162
     // assert Txn.sender == self.deployer, "only deployer"
     txn Sender
     intc_0 // 0
@@ -976,7 +1242,7 @@ bootstrap:
     assert // check self.deployer exists
     ==
     assert // only deployer
-    // smart_contracts/voi_usdc_bridge.py:145
+    // smart_contracts/voi_usdc_bridge.py:163
     // assert self.bootstrapped == 0, "already bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -984,7 +1250,7 @@ bootstrap:
     assert // check self.bootstrapped exists
     !
     assert // already bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:146
+    // smart_contracts/voi_usdc_bridge.py:164
     // assert self.pending_ready_round == 0, "pending rotation must be empty"
     intc_0 // 0
     bytec 7 // "pending_ready_round"
@@ -992,84 +1258,84 @@ bootstrap:
     assert // check self.pending_ready_round exists
     !
     assert // pending rotation must be empty
-    // smart_contracts/voi_usdc_bridge.py:147
+    // smart_contracts/voi_usdc_bridge.py:165
     // assert Global.group_size == 2, "bootstrap group size must be 2"
     global GroupSize
     intc_2 // 2
     ==
     assert // bootstrap group size must be 2
-    // smart_contracts/voi_usdc_bridge.py:148
+    // smart_contracts/voi_usdc_bridge.py:166
     // assert Txn.group_index == 1, "bootstrap must be second"
     txn GroupIndex
     intc_1 // 1
     ==
     assert // bootstrap must be second
-    // smart_contracts/voi_usdc_bridge.py:149
+    // smart_contracts/voi_usdc_bridge.py:167
     // assert_safe_payment(mbr_payment)
     dig 2
     callsub assert_safe_payment
-    // smart_contracts/voi_usdc_bridge.py:150
+    // smart_contracts/voi_usdc_bridge.py:168
     // assert mbr_payment.sender == Txn.sender, "mbr sender"
     dig 2
     gtxns Sender
     txn Sender
     ==
     assert // mbr sender
-    // smart_contracts/voi_usdc_bridge.py:151
+    // smart_contracts/voi_usdc_bridge.py:169
     // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
     dig 2
     gtxns Receiver
     global CurrentApplicationAddress
     ==
     assert // mbr receiver
-    // smart_contracts/voi_usdc_bridge.py:152
+    // smart_contracts/voi_usdc_bridge.py:170
     // count = validate_guardian_set(guardian_keys, threshold)
     dup2
     callsub validate_guardian_set
-    // smart_contracts/voi_usdc_bridge.py:154
+    // smart_contracts/voi_usdc_bridge.py:172
     // Global.min_balance
     global MinBalance
-    // smart_contracts/voi_usdc_bridge.py:155
+    // smart_contracts/voi_usdc_bridge.py:173
     // + Global.asset_create_min_balance
     global AssetCreateMinBalance
-    // smart_contracts/voi_usdc_bridge.py:154-155
+    // smart_contracts/voi_usdc_bridge.py:172-173
     // Global.min_balance
     // + Global.asset_create_min_balance
     +
-    // smart_contracts/voi_usdc_bridge.py:156
+    // smart_contracts/voi_usdc_bridge.py:174
     // + box_mbr(UInt64(1), guardian_keys.length)
     uncover 3
     len
     intc_1 // 1
-    // smart_contracts/common.py:128
+    // smart_contracts/common.py:148
     // return BOX_BASE_MBR + BOX_BYTE_MBR * (name_len + value_len)
     +
     intc 5 // 400
     *
     intc 6 // 2500
     +
-    // smart_contracts/voi_usdc_bridge.py:154-156
+    // smart_contracts/voi_usdc_bridge.py:172-174
     // Global.min_balance
     // + Global.asset_create_min_balance
     // + box_mbr(UInt64(1), guardian_keys.length)
     +
-    // smart_contracts/voi_usdc_bridge.py:158
+    // smart_contracts/voi_usdc_bridge.py:176
     // assert mbr_payment.amount >= required_mbr, "insufficient bootstrap MBR"
     uncover 3
     gtxns Amount
     <=
     assert // insufficient bootstrap MBR
-    // smart_contracts/voi_usdc_bridge.py:159
+    // smart_contracts/voi_usdc_bridge.py:177
     // self.threshold = threshold
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     dig 2
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:160
+    // smart_contracts/voi_usdc_bridge.py:178
     // self.guardian_count = count
     bytec_2 // "guardian_count"
     dig 1
     app_global_put
-    // smart_contracts/common.py:347
+    // smart_contracts/common.py:502
     // return (count * 2 + 2) // 3
     intc_2 // 2
     *
@@ -1077,34 +1343,34 @@ bootstrap:
     +
     pushint 3
     /
-    // smart_contracts/voi_usdc_bridge.py:161
+    // smart_contracts/voi_usdc_bridge.py:179
     // self.unpause_threshold = ceil_two_thirds(count)
-    bytec 13 // "unpause_threshold"
+    bytec 14 // "unpause_threshold"
     dig 1
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:162
+    // smart_contracts/voi_usdc_bridge.py:180
     // if self.unpause_threshold < threshold:
     >
     bz bootstrap_after_if_else@3
-    // smart_contracts/voi_usdc_bridge.py:163
+    // smart_contracts/voi_usdc_bridge.py:181
     // self.unpause_threshold = threshold
-    bytec 13 // "unpause_threshold"
+    bytec 14 // "unpause_threshold"
     dig 3
     app_global_put
 
 bootstrap_after_if_else@3:
-    // smart_contracts/voi_usdc_bridge.py:164
+    // smart_contracts/voi_usdc_bridge.py:182
     // self.guardians.value = guardian_keys
-    bytec 14 // 0x47
+    bytec 15 // 0x47
     box_del
     pop
-    bytec 14 // 0x47
+    bytec 15 // 0x47
     uncover 2
     box_put
-    // smart_contracts/voi_usdc_bridge.py:165
+    // smart_contracts/voi_usdc_bridge.py:183
     // self._assert_guardians_accepted(acceptances)
     callsub _assert_guardians_accepted
-    // smart_contracts/voi_usdc_bridge.py:168-181
+    // smart_contracts/voi_usdc_bridge.py:186-199
     // itxn.AssetConfig(
     //     asset_name=b"Bridged USDC",
     //     unit_name=b"bUSDC",
@@ -1120,19 +1386,19 @@ bootstrap_after_if_else@3:
     // )
     // .submit()
     itxn_begin
-    // smart_contracts/voi_usdc_bridge.py:174
+    // smart_contracts/voi_usdc_bridge.py:192
     // manager=Global.current_application_address,
     global CurrentApplicationAddress
-    // smart_contracts/voi_usdc_bridge.py:175
+    // smart_contracts/voi_usdc_bridge.py:193
     // reserve=Global.current_application_address,
     dup
-    // smart_contracts/voi_usdc_bridge.py:176
+    // smart_contracts/voi_usdc_bridge.py:194
     // freeze=Global.zero_address,
     global ZeroAddress
-    // smart_contracts/voi_usdc_bridge.py:177
+    // smart_contracts/voi_usdc_bridge.py:195
     // clawback=Global.zero_address,
     dup
-    // smart_contracts/voi_usdc_bridge.py:178
+    // smart_contracts/voi_usdc_bridge.py:196
     // url=b"https://voi.network",
     pushbytes 0x68747470733a2f2f766f692e6e6574776f726b
     itxn_field ConfigAssetURL
@@ -1140,35 +1406,35 @@ bootstrap_after_if_else@3:
     itxn_field ConfigAssetFreeze
     itxn_field ConfigAssetReserve
     itxn_field ConfigAssetManager
-    // smart_contracts/voi_usdc_bridge.py:173
+    // smart_contracts/voi_usdc_bridge.py:191
     // default_frozen=False,
     intc_0 // 0
     itxn_field ConfigAssetDefaultFrozen
-    // smart_contracts/voi_usdc_bridge.py:172
+    // smart_contracts/voi_usdc_bridge.py:190
     // decimals=USDC_DECIMALS,
     pushint 6
     itxn_field ConfigAssetDecimals
-    // smart_contracts/voi_usdc_bridge.py:171
+    // smart_contracts/voi_usdc_bridge.py:189
     // total=BRIDGED_TOTAL,
     intc 8 // 10000000000000000
     itxn_field ConfigAssetTotal
-    // smart_contracts/voi_usdc_bridge.py:170
+    // smart_contracts/voi_usdc_bridge.py:188
     // unit_name=b"bUSDC",
     pushbytes 0x6255534443
     itxn_field ConfigAssetUnitName
-    // smart_contracts/voi_usdc_bridge.py:169
+    // smart_contracts/voi_usdc_bridge.py:187
     // asset_name=b"Bridged USDC",
     pushbytes 0x427269646765642055534443
     itxn_field ConfigAssetName
-    // smart_contracts/voi_usdc_bridge.py:168
+    // smart_contracts/voi_usdc_bridge.py:186
     // itxn.AssetConfig(
     pushint 3 // acfg
     itxn_field TypeEnum
-    // smart_contracts/voi_usdc_bridge.py:179
+    // smart_contracts/voi_usdc_bridge.py:197
     // fee=0,
     intc_0 // 0
     itxn_field Fee
-    // smart_contracts/voi_usdc_bridge.py:168-181
+    // smart_contracts/voi_usdc_bridge.py:186-199
     // itxn.AssetConfig(
     //     asset_name=b"Bridged USDC",
     //     unit_name=b"bUSDC",
@@ -1184,7 +1450,7 @@ bootstrap_after_if_else@3:
     // )
     // .submit()
     itxn_submit
-    // smart_contracts/voi_usdc_bridge.py:168-182
+    // smart_contracts/voi_usdc_bridge.py:186-200
     // itxn.AssetConfig(
     //     asset_name=b"Bridged USDC",
     //     unit_name=b"bUSDC",
@@ -1201,7 +1467,7 @@ bootstrap_after_if_else@3:
     // .submit()
     // .created_asset
     itxn CreatedAssetID
-    // smart_contracts/voi_usdc_bridge.py:184-192
+    // smart_contracts/voi_usdc_bridge.py:202-210
     // # Relinquish manager so freeze/clawback/reserve cannot be reintroduced.
     // itxn.AssetConfig(
     //     config_asset=created,
@@ -1212,16 +1478,16 @@ bootstrap_after_if_else@3:
     //     fee=0,
     // ).submit()
     itxn_begin
-    // smart_contracts/voi_usdc_bridge.py:187
+    // smart_contracts/voi_usdc_bridge.py:205
     // manager=Global.zero_address,
     global ZeroAddress
-    // smart_contracts/voi_usdc_bridge.py:188
+    // smart_contracts/voi_usdc_bridge.py:206
     // reserve=Global.current_application_address,
     global CurrentApplicationAddress
-    // smart_contracts/voi_usdc_bridge.py:189
+    // smart_contracts/voi_usdc_bridge.py:207
     // freeze=Global.zero_address,
     global ZeroAddress
-    // smart_contracts/voi_usdc_bridge.py:190
+    // smart_contracts/voi_usdc_bridge.py:208
     // clawback=Global.zero_address,
     dup
     itxn_field ConfigAssetClawback
@@ -1230,16 +1496,16 @@ bootstrap_after_if_else@3:
     itxn_field ConfigAssetManager
     dup
     itxn_field ConfigAsset
-    // smart_contracts/voi_usdc_bridge.py:184-185
+    // smart_contracts/voi_usdc_bridge.py:202-203
     // # Relinquish manager so freeze/clawback/reserve cannot be reintroduced.
     // itxn.AssetConfig(
     pushint 3 // acfg
     itxn_field TypeEnum
-    // smart_contracts/voi_usdc_bridge.py:191
+    // smart_contracts/voi_usdc_bridge.py:209
     // fee=0,
     intc_0 // 0
     itxn_field Fee
-    // smart_contracts/voi_usdc_bridge.py:184-192
+    // smart_contracts/voi_usdc_bridge.py:202-210
     // # Relinquish manager so freeze/clawback/reserve cannot be reintroduced.
     // itxn.AssetConfig(
     //     config_asset=created,
@@ -1250,7 +1516,7 @@ bootstrap_after_if_else@3:
     //     fee=0,
     // ).submit()
     itxn_submit
-    // smart_contracts/voi_usdc_bridge.py:193
+    // smart_contracts/voi_usdc_bridge.py:211
     // assert created.decimals == USDC_DECIMALS, "bridged decimals"
     dup
     asset_params_get AssetDecimals
@@ -1258,7 +1524,7 @@ bootstrap_after_if_else@3:
     pushint 6
     ==
     assert // bridged decimals
-    // smart_contracts/voi_usdc_bridge.py:194
+    // smart_contracts/voi_usdc_bridge.py:212
     // assert created.total == BRIDGED_TOTAL, "bridged total"
     dup
     asset_params_get AssetTotal
@@ -1266,7 +1532,7 @@ bootstrap_after_if_else@3:
     intc 8 // 10000000000000000
     ==
     assert // bridged total
-    // smart_contracts/voi_usdc_bridge.py:195
+    // smart_contracts/voi_usdc_bridge.py:213
     // assert created.freeze == Global.zero_address, "freeze must be disabled"
     dup
     asset_params_get AssetFreeze
@@ -1274,7 +1540,7 @@ bootstrap_after_if_else@3:
     global ZeroAddress
     ==
     assert // freeze must be disabled
-    // smart_contracts/voi_usdc_bridge.py:196
+    // smart_contracts/voi_usdc_bridge.py:214
     // assert created.clawback == Global.zero_address, "clawback must be disabled"
     dup
     asset_params_get AssetClawback
@@ -1282,7 +1548,7 @@ bootstrap_after_if_else@3:
     global ZeroAddress
     ==
     assert // clawback must be disabled
-    // smart_contracts/voi_usdc_bridge.py:197
+    // smart_contracts/voi_usdc_bridge.py:215
     // assert created.manager == Global.zero_address, "manager must be relinquished"
     dup
     asset_params_get AssetManager
@@ -1290,17 +1556,17 @@ bootstrap_after_if_else@3:
     global ZeroAddress
     ==
     assert // manager must be relinquished
-    // smart_contracts/voi_usdc_bridge.py:198
+    // smart_contracts/voi_usdc_bridge.py:216
     // self.bridged_asset_id = created.id
-    bytec 11 // "bridged_asset_id"
+    bytec 12 // "bridged_asset_id"
     dig 1
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:199
+    // smart_contracts/voi_usdc_bridge.py:217
     // self.bootstrapped = UInt64(1)
     bytec_1 // "bootstrapped"
     intc_1 // 1
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:134
+    // smart_contracts/voi_usdc_bridge.py:152
     // @arc4.abimethod
     itob
     bytec_0 // 0x151f7c75
@@ -1313,7 +1579,7 @@ bootstrap_after_if_else@3:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.set_peer_app[routing]() -> void:
 set_peer_app:
-    // smart_contracts/voi_usdc_bridge.py:202
+    // smart_contracts/voi_usdc_bridge.py:220
     // @arc4.abimethod
     txna ApplicationArgs 1
     dup
@@ -1322,10 +1588,10 @@ set_peer_app:
     ==
     assert // invalid number of bytes for arc4.uint64
     btoi
-    // smart_contracts/voi_usdc_bridge.py:204
+    // smart_contracts/voi_usdc_bridge.py:222
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:205
+    // smart_contracts/voi_usdc_bridge.py:223
     // assert Txn.sender == self.deployer, "only deployer"
     txn Sender
     intc_0 // 0
@@ -1334,24 +1600,24 @@ set_peer_app:
     assert // check self.deployer exists
     ==
     assert // only deployer
-    // smart_contracts/voi_usdc_bridge.py:206
+    // smart_contracts/voi_usdc_bridge.py:224
     // assert self.peer_app_id == 0, "peer app already set"
     intc_0 // 0
-    bytec 12 // "peer_app_id"
+    bytec 13 // "peer_app_id"
     app_global_get_ex
     assert // check self.peer_app_id exists
     !
     assert // peer app already set
-    // smart_contracts/voi_usdc_bridge.py:207
+    // smart_contracts/voi_usdc_bridge.py:225
     // assert peer_app_id > 0, "peer app id required"
     dup
     assert // peer app id required
-    // smart_contracts/voi_usdc_bridge.py:208
+    // smart_contracts/voi_usdc_bridge.py:226
     // self.peer_app_id = peer_app_id
-    bytec 12 // "peer_app_id"
+    bytec 13 // "peer_app_id"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:202
+    // smart_contracts/voi_usdc_bridge.py:220
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -1359,7 +1625,7 @@ set_peer_app:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.mint[routing]() -> void:
 mint:
-    // smart_contracts/voi_usdc_bridge.py:210
+    // smart_contracts/voi_usdc_bridge.py:228
     // @arc4.abimethod
     txn GroupIndex
     intc_1 // 1
@@ -1425,15 +1691,15 @@ mint:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:222
+    // smart_contracts/voi_usdc_bridge.py:240
     // self._live_preamble()
     callsub _live_preamble
-    // smart_contracts/voi_usdc_bridge.py:223
+    // smart_contracts/voi_usdc_bridge.py:241
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:224
+    // smart_contracts/voi_usdc_bridge.py:242
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -1442,132 +1708,136 @@ mint:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:225
+    // smart_contracts/voi_usdc_bridge.py:243
     // assert self.peer_app_id > 0, "peer app not set"
     intc_0 // 0
-    bytec 12 // "peer_app_id"
+    bytec 13 // "peer_app_id"
     app_global_get_ex
     assert // check self.peer_app_id exists
     assert // peer app not set
-    // smart_contracts/voi_usdc_bridge.py:226
+    // smart_contracts/voi_usdc_bridge.py:244
     // assert Global.group_size == 2, "mint group size must be 2"
     global GroupSize
     intc_2 // 2
     ==
     assert // mint group size must be 2
-    // smart_contracts/voi_usdc_bridge.py:227
+    // smart_contracts/voi_usdc_bridge.py:245
     // assert Txn.group_index == 1, "mint must be second"
     txn GroupIndex
     intc_1 // 1
     ==
     assert // mint must be second
-    // smart_contracts/voi_usdc_bridge.py:228
+    // smart_contracts/voi_usdc_bridge.py:246
     // assert_safe_payment(mbr_payment)
     dig 7
     callsub assert_safe_payment
-    // smart_contracts/voi_usdc_bridge.py:229
+    // smart_contracts/voi_usdc_bridge.py:247
     // assert mbr_payment.sender == Txn.sender, "mbr sender"
     dig 7
     gtxns Sender
     txn Sender
     ==
     assert // mbr sender
-    // smart_contracts/voi_usdc_bridge.py:230
+    // smart_contracts/voi_usdc_bridge.py:248
     // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
     dig 7
     gtxns Receiver
     global CurrentApplicationAddress
     ==
     assert // mbr receiver
-    // smart_contracts/voi_usdc_bridge.py:231
-    // assert mbr_payment.amount >= CLAIM_BOX_MBR, "insufficient claim box MBR"
+    // smart_contracts/voi_usdc_bridge.py:249
+    // assert mbr_payment.amount >= CLAIM_WITH_WALLET_MBR, "insufficient claim box MBR"
     uncover 7
     gtxns Amount
-    pushint 25800
+    pushint 47900
     >=
     assert // insufficient claim box MBR
-    // smart_contracts/voi_usdc_bridge.py:232
+    // smart_contracts/voi_usdc_bridge.py:250
     // assert src_app_id == self.peer_app_id, "wrong source app id"
     intc_0 // 0
-    bytec 12 // "peer_app_id"
+    bytec 13 // "peer_app_id"
     app_global_get_ex
     assert // check self.peer_app_id exists
     dig 7
     ==
     assert // wrong source app id
-    // smart_contracts/voi_usdc_bridge.py:233
+    // smart_contracts/voi_usdc_bridge.py:251
     // assert amount > 0, "zero amount"
     dig 3
     assert // zero amount
-    // smart_contracts/voi_usdc_bridge.py:234
+    // smart_contracts/voi_usdc_bridge.py:252
     // assert recipient != Global.zero_address, "zero recipient"
     dig 4
     global ZeroAddress
     !=
     assert // zero recipient
-    // smart_contracts/voi_usdc_bridge.py:235
+    // smart_contracts/voi_usdc_bridge.py:253
+    // assert_wallet_not_flagged(recipient)
+    dig 4
+    callsub assert_wallet_not_flagged
+    // smart_contracts/voi_usdc_bridge.py:254
     // assert Global.latest_timestamp <= deadline, "attestation expired"
     global LatestTimestamp
     dig 3
     <=
     assert // attestation expired
-    // smart_contracts/voi_usdc_bridge.py:238
+    // smart_contracts/voi_usdc_bridge.py:257
     // self.peer_genesis,
     intc_0 // 0
-    bytec 31 // "peer_genesis"
+    bytec 33 // "peer_genesis"
     app_global_get_ex
     assert // check self.peer_genesis exists
-    // smart_contracts/voi_usdc_bridge.py:239
+    // smart_contracts/voi_usdc_bridge.py:258
     // self.local_genesis,
     intc_0 // 0
     bytec 26 // "local_genesis"
     app_global_get_ex
     assert // check self.local_genesis exists
-    // smart_contracts/voi_usdc_bridge.py:241
+    // smart_contracts/voi_usdc_bridge.py:260
     // Global.current_application_id.id,
     global CurrentApplicationID
-    // smart_contracts/voi_usdc_bridge.py:243
+    // smart_contracts/voi_usdc_bridge.py:262
     // self.peer_usdc_asset_id,
     intc_0 // 0
-    bytec 30 // "peer_usdc_asset_id"
+    bytec 32 // "peer_usdc_asset_id"
     app_global_get_ex
     assert // check self.peer_usdc_asset_id exists
-    // smart_contracts/voi_usdc_bridge.py:247
+    // smart_contracts/voi_usdc_bridge.py:266
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/common.py:145
+    // smart_contracts/common.py:165
     // assert src_chain.length == 32, "src_chain must be 32 bytes"
     dig 4
     len
     intc_3 // 32
     ==
     assert // src_chain must be 32 bytes
-    // smart_contracts/common.py:146
+    // smart_contracts/common.py:166
     // assert dst_chain.length == 32, "dst_chain must be 32 bytes"
     dig 3
     len
     intc_3 // 32
     ==
     assert // dst_chain must be 32 bytes
-    // smart_contracts/common.py:151
+    // smart_contracts/common.py:171
     // + op.itob(guardian_epoch)
     itob
-    // smart_contracts/common.py:148-150
+    // smart_contracts/common.py:168-170
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
     pushbytes 0x564f4955534443425231010000000000000001
-    // smart_contracts/common.py:148-151
+    // smart_contracts/common.py:168-171
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
     // + op.itob(guardian_epoch)
     swap
     concat
-    // smart_contracts/common.py:148-152
+    // smart_contracts/common.py:168-172
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1575,7 +1845,7 @@ mint:
     // + src_chain
     uncover 4
     concat
-    // smart_contracts/common.py:148-153
+    // smart_contracts/common.py:168-173
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1584,11 +1854,11 @@ mint:
     // + dst_chain
     uncover 3
     concat
-    // smart_contracts/common.py:154
+    // smart_contracts/common.py:174
     // + op.itob(src_app)
     uncover 9
     itob
-    // smart_contracts/common.py:148-154
+    // smart_contracts/common.py:168-174
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1599,11 +1869,11 @@ mint:
     swap
     dig 1
     concat
-    // smart_contracts/common.py:155
+    // smart_contracts/common.py:175
     // + op.itob(dst_app)
     uncover 3
     itob
-    // smart_contracts/common.py:148-155
+    // smart_contracts/common.py:168-175
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1613,11 +1883,11 @@ mint:
     // + op.itob(src_app)
     // + op.itob(dst_app)
     concat
-    // smart_contracts/common.py:156
+    // smart_contracts/common.py:176
     // + op.itob(nonce)
     uncover 8
     itob
-    // smart_contracts/common.py:148-156
+    // smart_contracts/common.py:168-176
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1630,11 +1900,11 @@ mint:
     swap
     dig 1
     concat
-    // smart_contracts/common.py:157
+    // smart_contracts/common.py:177
     // + op.itob(asset_id)
     uncover 3
     itob
-    // smart_contracts/common.py:148-157
+    // smart_contracts/common.py:168-177
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1646,7 +1916,7 @@ mint:
     // + op.itob(nonce)
     // + op.itob(asset_id)
     concat
-    // smart_contracts/common.py:148-158
+    // smart_contracts/common.py:168-178
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1660,11 +1930,11 @@ mint:
     // + recipient.bytes
     dig 7
     concat
-    // smart_contracts/common.py:159
+    // smart_contracts/common.py:179
     // + op.itob(amount)
     dig 6
     itob
-    // smart_contracts/common.py:148-159
+    // smart_contracts/common.py:168-179
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1678,11 +1948,11 @@ mint:
     // + recipient.bytes
     // + op.itob(amount)
     concat
-    // smart_contracts/common.py:160
+    // smart_contracts/common.py:180
     // + op.itob(deadline)
     uncover 5
     itob
-    // smart_contracts/common.py:148-160
+    // smart_contracts/common.py:168-180
     // Bytes(PROTOCOL_TAG)
     // + Bytes(b"\x01")
     // + op.itob(UInt64(MSG_TRANSFER))
@@ -1697,7 +1967,7 @@ mint:
     // + op.itob(amount)
     // + op.itob(deadline)
     concat
-    // smart_contracts/common.py:177-190
+    // smart_contracts/common.py:197-210
     // return op.sha512_256(
     //     encode_transfer(
     //         src_chain,
@@ -1713,19 +1983,19 @@ mint:
     //     )
     // )
     sha512_256
-    // smart_contracts/voi_usdc_bridge.py:253
+    // smart_contracts/voi_usdc_bridge.py:272
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:254
+    // smart_contracts/voi_usdc_bridge.py:273
     // self.threshold,
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    // smart_contracts/voi_usdc_bridge.py:249-255
+    // smart_contracts/voi_usdc_bridge.py:268-274
     // verify_m_of_n(
     //     digest,
     //     guardian_indices,
@@ -1739,138 +2009,173 @@ mint:
     uncover 4
     uncover 4
     callsub verify_m_of_n
-    // smart_contracts/common.py:208
+    // smart_contracts/common.py:228
     // return Bytes(NULLIFIER_PREFIX) + digest
     pushbytes 0x43
     dig 1
     concat
-    // smart_contracts/common.py:213
+    // smart_contracts/common.py:233
     // return Bytes(NONCE_PREFIX) + op.itob(src_app) + op.itob(nonce)
     pushbytes 0x4e
     uncover 4
     concat
     uncover 3
     concat
-    // smart_contracts/common.py:255
+    // smart_contracts/common.py:313
     // _value, exists = op.Box.get(key)
     dig 1
     box_len
     bury 1
-    // smart_contracts/common.py:316
+    // smart_contracts/common.py:374
     // assert not box_exists(nkey), "claim already consumed"
     !
     assert // claim already consumed
-    // smart_contracts/common.py:255
+    // smart_contracts/common.py:313
     // _value, exists = op.Box.get(key)
     dup
     box_len
     bury 1
-    // smart_contracts/common.py:317
+    // smart_contracts/common.py:375
     // assert not box_exists(okey), "nonce already consumed"
     !
     assert // nonce already consumed
-    // smart_contracts/common.py:318
+    // smart_contracts/common.py:376
     // assert op.Box.create(nkey, 1), "nullifier box create failed"
     dig 1
     intc_1 // 1
     box_create
     assert // nullifier box create failed
-    // smart_contracts/common.py:319
+    // smart_contracts/common.py:377
     // assert op.Box.create(okey, 1), "nonce box create failed"
     dup
     intc_1 // 1
     box_create
     assert // nonce box create failed
-    // smart_contracts/common.py:320
+    // smart_contracts/common.py:378
     // op.Box.put(nkey, Bytes(CONSUMED_FLAG))
     swap
     pushbytes 0x01
     box_put
-    // smart_contracts/common.py:321
+    // smart_contracts/common.py:379
     // op.Box.put(okey, Bytes(CONSUMED_FLAG))
     pushbytes 0x01
     box_put
-    // smart_contracts/voi_usdc_bridge.py:259
-    // self.per_tx_cap,
+    // smart_contracts/voi_usdc_bridge.py:277
+    // recipient, amount, self.wallet_hourly_cap, self.epoch_length
     intc_0 // 0
-    bytec 17 // "per_tx_cap"
+    bytec 19 // "wallet_hourly_cap"
     app_global_get_ex
-    assert // check self.per_tx_cap exists
-    // smart_contracts/voi_usdc_bridge.py:260
-    // self.epoch_cap,
+    assert // check self.wallet_hourly_cap exists
     intc_0 // 0
-    bytec 21 // "epoch_cap"
-    app_global_get_ex
-    assert // check self.epoch_cap exists
-    // smart_contracts/voi_usdc_bridge.py:261
-    // self.epoch_length,
-    intc_0 // 0
-    bytec 28 // "epoch_length"
+    bytec 10 // "epoch_length"
     app_global_get_ex
     assert // check self.epoch_length exists
-    // smart_contracts/voi_usdc_bridge.py:262
+    // smart_contracts/voi_usdc_bridge.py:276-278
+    // apply_wallet_rate_limit(
+    //     recipient, amount, self.wallet_hourly_cap, self.epoch_length
+    // )
+    dig 4
+    dig 4
+    uncover 3
+    uncover 3
+    callsub apply_wallet_rate_limit
+    // smart_contracts/voi_usdc_bridge.py:281
+    // self.per_tx_cap,
+    intc_0 // 0
+    bytec 18 // "per_tx_cap"
+    app_global_get_ex
+    assert // check self.per_tx_cap exists
+    // smart_contracts/voi_usdc_bridge.py:282
+    // self.epoch_cap,
+    intc_0 // 0
+    bytec 22 // "epoch_cap"
+    app_global_get_ex
+    assert // check self.epoch_cap exists
+    // smart_contracts/voi_usdc_bridge.py:283
+    // self.epoch_length,
+    intc_0 // 0
+    bytec 10 // "epoch_length"
+    app_global_get_ex
+    assert // check self.epoch_length exists
+    // smart_contracts/voi_usdc_bridge.py:284
     // self.epoch_start,
     intc_0 // 0
-    bytec 18 // "epoch_start"
+    bytec 28 // "epoch_start"
     app_global_get_ex
     assert // check self.epoch_start exists
-    // smart_contracts/voi_usdc_bridge.py:263
+    // smart_contracts/voi_usdc_bridge.py:285
     // self.epoch_outflow,
     intc_0 // 0
-    bytec 22 // "epoch_outflow"
+    bytec 34 // "epoch_outflow"
     app_global_get_ex
     assert // check self.epoch_outflow exists
-    // smart_contracts/voi_usdc_bridge.py:257-264
-    // start, outflow = apply_rate_limit(
-    //     amount,
-    //     self.per_tx_cap,
-    //     self.epoch_cap,
-    //     self.epoch_length,
-    //     self.epoch_start,
-    //     self.epoch_outflow,
-    // )
+    // smart_contracts/common.py:437
+    // assert amount <= per_tx_cap, "per-transaction cap exceeded"
     dig 6
-    cover 5
-    callsub apply_rate_limit
-    // smart_contracts/voi_usdc_bridge.py:265
-    // self.epoch_start = start
-    bytec 18 // "epoch_start"
-    uncover 2
-    app_global_put
-    // smart_contracts/voi_usdc_bridge.py:266
-    // self.epoch_outflow = outflow
-    bytec 22 // "epoch_outflow"
-    swap
-    app_global_put
-    // smart_contracts/voi_usdc_bridge.py:267
-    // self.total_minted = checked_add(self.total_minted, amount)
-    intc_0 // 0
-    bytec 6 // "total_minted"
-    app_global_get_ex
-    assert // check self.total_minted exists
-    // smart_contracts/common.py:115
+    uncover 5
+    <=
+    assert // per-transaction cap exceeded
+    // smart_contracts/common.py:438
+    // last_ts, current_used = refill_bucket(epoch_cap, epoch_length, epoch_start, epoch_outflow)
+    dig 3
+    cover 3
+    callsub refill_bucket
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    dig 3
+    dig 5
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:267
+    // smart_contracts/common.py:440
+    // assert new_used <= epoch_cap, "epoch rate limit exceeded"
+    dup
+    uncover 3
+    <=
+    assert // epoch rate limit exceeded
+    // smart_contracts/voi_usdc_bridge.py:287
+    // self.epoch_start = start
+    bytec 28 // "epoch_start"
+    uncover 2
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:288
+    // self.epoch_outflow = outflow
+    bytec 34 // "epoch_outflow"
+    swap
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:289
+    // self.total_minted = checked_add(self.total_minted, amount)
+    intc_0 // 0
+    bytec 6 // "total_minted"
+    app_global_get_ex
+    assert // check self.total_minted exists
+    // smart_contracts/common.py:135
+    // result = a + b
+    dup
+    dig 3
+    +
+    // smart_contracts/common.py:136
+    // assert result >= a, "uint64 overflow"
+    dup
+    uncover 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/voi_usdc_bridge.py:289
     // self.total_minted = checked_add(self.total_minted, amount)
     bytec 6 // "total_minted"
     dig 1
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:268
+    // smart_contracts/voi_usdc_bridge.py:290
     // asset = Asset(self.bridged_asset_id)
     intc_0 // 0
-    bytec 11 // "bridged_asset_id"
+    bytec 12 // "bridged_asset_id"
     app_global_get_ex
     assert // check self.bridged_asset_id exists
-    // smart_contracts/voi_usdc_bridge.py:269
+    // smart_contracts/voi_usdc_bridge.py:291
     // assert self.total_minted <= asset.total, "mint exceeds supply"
     dup
     asset_params_get AssetTotal
@@ -1878,7 +2183,7 @@ mint:
     uncover 2
     >=
     assert // mint exceeds supply
-    // smart_contracts/voi_usdc_bridge.py:270-275
+    // smart_contracts/voi_usdc_bridge.py:292-297
     // itxn.AssetTransfer(
     //     xfer_asset=asset,
     //     asset_receiver=recipient,
@@ -1891,15 +2196,15 @@ mint:
     uncover 2
     itxn_field AssetReceiver
     itxn_field XferAsset
-    // smart_contracts/voi_usdc_bridge.py:270
+    // smart_contracts/voi_usdc_bridge.py:292
     // itxn.AssetTransfer(
     pushint 4 // axfer
     itxn_field TypeEnum
-    // smart_contracts/voi_usdc_bridge.py:274
+    // smart_contracts/voi_usdc_bridge.py:296
     // fee=0,
     intc_0 // 0
     itxn_field Fee
-    // smart_contracts/voi_usdc_bridge.py:270-275
+    // smart_contracts/voi_usdc_bridge.py:292-297
     // itxn.AssetTransfer(
     //     xfer_asset=asset,
     //     asset_receiver=recipient,
@@ -1907,16 +2212,16 @@ mint:
     //     fee=0,
     // ).submit()
     itxn_submit
-    // smart_contracts/voi_usdc_bridge.py:276
+    // smart_contracts/voi_usdc_bridge.py:298
     // self._assert_reserve()
     callsub _assert_reserve
-    // smart_contracts/voi_usdc_bridge.py:277
+    // smart_contracts/voi_usdc_bridge.py:299
     // log(b"MINT", digest)
     pushbytes 0x4d494e54
     swap
     concat
     log
-    // smart_contracts/voi_usdc_bridge.py:210
+    // smart_contracts/voi_usdc_bridge.py:228
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -1924,7 +2229,7 @@ mint:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.burn[routing]() -> void:
 burn:
-    // smart_contracts/voi_usdc_bridge.py:279
+    // smart_contracts/voi_usdc_bridge.py:301
     // @arc4.abimethod
     txn GroupIndex
     intc_2 // 2
@@ -1948,10 +2253,10 @@ burn:
     intc_3 // 32
     ==
     assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
-    // smart_contracts/voi_usdc_bridge.py:286
+    // smart_contracts/voi_usdc_bridge.py:308
     // self._live_preamble()
     callsub _live_preamble
-    // smart_contracts/voi_usdc_bridge.py:287
+    // smart_contracts/voi_usdc_bridge.py:309
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -1960,182 +2265,210 @@ burn:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:288
+    // smart_contracts/voi_usdc_bridge.py:310
     // assert self.peer_app_id > 0, "peer app not set"
     intc_0 // 0
-    bytec 12 // "peer_app_id"
+    bytec 13 // "peer_app_id"
     app_global_get_ex
     assert // check self.peer_app_id exists
     assert // peer app not set
-    // smart_contracts/voi_usdc_bridge.py:289
+    // smart_contracts/voi_usdc_bridge.py:311
     // assert Global.group_size == 3, "burn group size must be 3"
     global GroupSize
     pushint 3
     ==
     assert // burn group size must be 3
-    // smart_contracts/voi_usdc_bridge.py:290
+    // smart_contracts/voi_usdc_bridge.py:312
     // assert Txn.group_index == 2, "burn must be third"
     txn GroupIndex
     intc_2 // 2
     ==
     assert // burn must be third
-    // smart_contracts/voi_usdc_bridge.py:291
+    // smart_contracts/voi_usdc_bridge.py:313
     // assert_safe_payment(mbr_payment)
     dig 2
     callsub assert_safe_payment
-    // smart_contracts/voi_usdc_bridge.py:292
+    // smart_contracts/voi_usdc_bridge.py:314
     // assert mbr_payment.sender == Txn.sender, "mbr sender"
     dig 2
     gtxns Sender
     txn Sender
     ==
     assert // mbr sender
-    // smart_contracts/voi_usdc_bridge.py:293
+    // smart_contracts/voi_usdc_bridge.py:315
     // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
     dig 2
     gtxns Receiver
     global CurrentApplicationAddress
     ==
     assert // mbr receiver
-    // smart_contracts/voi_usdc_bridge.py:294
-    // assert mbr_payment.amount >= TRANSFER_BOX_MBR, "insufficient transfer box MBR"
+    // smart_contracts/voi_usdc_bridge.py:316
+    // assert mbr_payment.amount >= LOCK_BOX_MBR, "insufficient transfer box MBR"
     uncover 2
     gtxns Amount
-    intc 9 // 38100
+    pushint 60200
     >=
     assert // insufficient transfer box MBR
-    // smart_contracts/common.py:76
+    // smart_contracts/common.py:96
     // assert txn.rekey_to == Global.zero_address, "rekey_to must be zero"
     dig 1
     gtxns RekeyTo
     global ZeroAddress
     ==
     assert // rekey_to must be zero
-    // smart_contracts/common.py:77
+    // smart_contracts/common.py:97
     // assert txn.asset_close_to == Global.zero_address, "asset_close_to must be zero"
     dig 1
     gtxns AssetCloseTo
     global ZeroAddress
     ==
     assert // asset_close_to must be zero
-    // smart_contracts/common.py:78
+    // smart_contracts/common.py:98
     // assert txn.asset_sender == Global.zero_address, "asset_sender must be zero"
     dig 1
     gtxns AssetSender
     global ZeroAddress
     ==
     assert // asset_sender must be zero
-    // smart_contracts/voi_usdc_bridge.py:296
+    // smart_contracts/voi_usdc_bridge.py:318
     // assert deposit.sender == Txn.sender, "burn sender"
     dig 1
     gtxns Sender
     txn Sender
     ==
     assert // burn sender
-    // smart_contracts/voi_usdc_bridge.py:297
+    // smart_contracts/voi_usdc_bridge.py:319
     // assert deposit.asset_receiver == Global.current_application_address, "burn receiver"
     dig 1
     gtxns AssetReceiver
     global CurrentApplicationAddress
     ==
     assert // burn receiver
-    // smart_contracts/voi_usdc_bridge.py:298
+    // smart_contracts/voi_usdc_bridge.py:320
     // assert deposit.xfer_asset.id == self.bridged_asset_id, "wrong burn asset"
     dig 1
     gtxns XferAsset
     intc_0 // 0
-    bytec 11 // "bridged_asset_id"
+    bytec 12 // "bridged_asset_id"
     app_global_get_ex
     assert // check self.bridged_asset_id exists
     ==
     assert // wrong burn asset
-    // smart_contracts/voi_usdc_bridge.py:299
+    // smart_contracts/voi_usdc_bridge.py:321
     // assert deposit.asset_amount > 0, "zero amount"
     swap
     gtxns AssetAmount
     dup
     assert // zero amount
-    // smart_contracts/voi_usdc_bridge.py:300
+    // smart_contracts/voi_usdc_bridge.py:322
     // assert deposit.asset_amount <= self.per_tx_cap, "per-transaction cap exceeded"
     intc_0 // 0
-    bytec 17 // "per_tx_cap"
+    bytec 18 // "per_tx_cap"
     app_global_get_ex
     assert // check self.per_tx_cap exists
     dig 1
     >=
     assert // per-transaction cap exceeded
-    // smart_contracts/voi_usdc_bridge.py:301
+    // smart_contracts/voi_usdc_bridge.py:323
     // assert algorand_recipient != Global.zero_address, "zero recipient"
     dig 1
     global ZeroAddress
     !=
     assert // zero recipient
-    // smart_contracts/voi_usdc_bridge.py:304
+    // smart_contracts/voi_usdc_bridge.py:324
+    // assert_wallet_not_flagged(Txn.sender)
+    txn Sender
+    callsub assert_wallet_not_flagged
+    // smart_contracts/voi_usdc_bridge.py:325
+    // assert_wallet_not_flagged(algorand_recipient)
+    dig 1
+    callsub assert_wallet_not_flagged
+    // smart_contracts/voi_usdc_bridge.py:329
+    // Txn.sender, amount, self.wallet_hourly_cap, self.epoch_length
+    txn Sender
+    intc_0 // 0
+    bytec 19 // "wallet_hourly_cap"
+    app_global_get_ex
+    assert // check self.wallet_hourly_cap exists
+    intc_0 // 0
+    bytec 10 // "epoch_length"
+    app_global_get_ex
+    assert // check self.epoch_length exists
+    // smart_contracts/voi_usdc_bridge.py:328-330
+    // apply_wallet_rate_limit(
+    //     Txn.sender, amount, self.wallet_hourly_cap, self.epoch_length
+    // )
+    uncover 2
+    dig 3
+    uncover 3
+    uncover 3
+    callsub apply_wallet_rate_limit
+    // smart_contracts/voi_usdc_bridge.py:331
     // self.total_minted = checked_sub(self.total_minted, amount)
     intc_0 // 0
     bytec 6 // "total_minted"
     app_global_get_ex
     assert // check self.total_minted exists
-    // smart_contracts/common.py:122
+    // smart_contracts/common.py:142
     // assert a >= b, "uint64 underflow"
     dup
     dig 2
     >=
     assert // uint64 underflow
-    // smart_contracts/common.py:123
+    // smart_contracts/common.py:143
     // return a - b
     dig 1
     -
-    // smart_contracts/voi_usdc_bridge.py:304
+    // smart_contracts/voi_usdc_bridge.py:331
     // self.total_minted = checked_sub(self.total_minted, amount)
     bytec 6 // "total_minted"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:305
+    // smart_contracts/voi_usdc_bridge.py:332
     // nonce = self.outbound_nonce
     intc_0 // 0
     bytec 27 // "outbound_nonce"
     app_global_get_ex
     assert // check self.outbound_nonce exists
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    // smart_contracts/voi_usdc_bridge.py:306
+    // smart_contracts/voi_usdc_bridge.py:333
     // self.outbound_nonce = checked_add(self.outbound_nonce, UInt64(1))
     intc_1 // 1
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     dig 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:306
+    // smart_contracts/voi_usdc_bridge.py:333
     // self.outbound_nonce = checked_add(self.outbound_nonce, UInt64(1))
     bytec 27 // "outbound_nonce"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:307
+    // smart_contracts/voi_usdc_bridge.py:334
     // deadline = record_transfer(nonce, Txn.sender, algorand_recipient, amount, self.transfer_ttl)
     txn Sender
     intc_0 // 0
-    bytec 29 // "transfer_ttl"
+    bytec 30 // "transfer_ttl"
     app_global_get_ex
     assert // check self.transfer_ttl exists
-    // smart_contracts/common.py:234
+    // smart_contracts/common.py:270
     // deadline = Global.latest_timestamp + transfer_ttl
     global LatestTimestamp
     +
-    // smart_contracts/common.py:218
+    // smart_contracts/common.py:238
     // return Bytes(TRANSFER_PREFIX) + op.itob(nonce)
     uncover 2
     itob
-    pushbytes 0x54
+    bytec 36 // 0x54
     dig 1
     concat
-    // smart_contracts/common.py:237
+    // smart_contracts/common.py:273
     // sender.bytes + recipient.bytes + op.itob(amount) + op.itob(deadline),
     uncover 3
     dig 5
@@ -2150,7 +2483,7 @@ burn:
     swap
     dig 1
     concat
-    // smart_contracts/common.py:235-238
+    // smart_contracts/common.py:271-274
     // op.Box.put(
     //     transfer_key(nonce),
     //     sender.bytes + recipient.bytes + op.itob(amount) + op.itob(deadline),
@@ -2158,27 +2491,27 @@ burn:
     uncover 3
     swap
     box_put
-    // smart_contracts/voi_usdc_bridge.py:308
+    // smart_contracts/voi_usdc_bridge.py:335
     // self._assert_reserve()
     callsub _assert_reserve
-    // smart_contracts/voi_usdc_bridge.py:311
+    // smart_contracts/voi_usdc_bridge.py:338
     // op.itob(nonce),
     pushbytes 0x4255524e
     dig 3
     concat
-    // smart_contracts/voi_usdc_bridge.py:312
+    // smart_contracts/voi_usdc_bridge.py:339
     // algorand_recipient.bytes,
     uncover 4
     concat
-    // smart_contracts/voi_usdc_bridge.py:313
+    // smart_contracts/voi_usdc_bridge.py:340
     // op.itob(amount),
     uncover 2
     concat
-    // smart_contracts/voi_usdc_bridge.py:314
+    // smart_contracts/voi_usdc_bridge.py:341
     // op.itob(deadline),
     swap
     concat
-    // smart_contracts/voi_usdc_bridge.py:309-315
+    // smart_contracts/voi_usdc_bridge.py:336-342
     // log(
     //     b"BURN",
     //     op.itob(nonce),
@@ -2187,7 +2520,7 @@ burn:
     //     op.itob(deadline),
     // )
     log
-    // smart_contracts/voi_usdc_bridge.py:279
+    // smart_contracts/voi_usdc_bridge.py:301
     // @arc4.abimethod
     bytec_0 // 0x151f7c75
     swap
@@ -2199,7 +2532,404 @@ burn:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.refund[routing]() -> void:
 refund:
-    // smart_contracts/voi_usdc_bridge.py:318
+    // smart_contracts/voi_usdc_bridge.py:345
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    pushint 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txna ApplicationArgs 2
+    dup
+    cover 2
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    txna ApplicationArgs 3
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    cover 3
+    txna ApplicationArgs 4
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    cover 3
+    // smart_contracts/voi_usdc_bridge.py:365
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/voi_usdc_bridge.py:366
+    // ensure_budget(20_000)
+    intc 4 // 20000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/voi_usdc_bridge.py:367
+    // assert self.bootstrapped == 1, "not bootstrapped"
+    intc_0 // 0
+    bytec_1 // "bootstrapped"
+    app_global_get_ex
+    assert // check self.bootstrapped exists
+    intc_1 // 1
+    ==
+    assert // not bootstrapped
+    // smart_contracts/common.py:238
+    // return Bytes(TRANSFER_PREFIX) + op.itob(nonce)
+    swap
+    itob
+    dup
+    cover 3
+    bytec 36 // 0x54
+    swap
+    concat
+    // smart_contracts/common.py:282
+    // record, exists = op.Box.get(key)
+    dup
+    box_get
+    swap
+    dup
+    cover 2
+    cover 5
+    // smart_contracts/common.py:283
+    // assert exists, "no refundable transfer"
+    assert // no refundable transfer
+    // smart_contracts/common.py:284
+    // assert Global.latest_timestamp > op.extract_uint64(record, 72), "transfer deadline not passed"
+    global LatestTimestamp
+    dig 1
+    pushint 72
+    extract_uint64
+    >
+    assert // transfer deadline not passed
+    // smart_contracts/common.py:285
+    // assert op.Box.delete(key), "transfer box delete failed"
+    swap
+    box_del
+    assert // transfer box delete failed
+    // smart_contracts/common.py:286
+    // return record, Account(op.extract(record, 0, 32)), op.extract_uint64(record, 64)
+    dup
+    extract 0 32
+    dup
+    cover 3
+    len
+    intc_3 // 32
+    ==
+    assert // Address length is 32 bytes
+    pushint 64
+    extract_uint64
+    cover 3
+    // smart_contracts/common.py:306
+    // if refund_to == Global.zero_address or refund_to == sender:
+    global ZeroAddress
+    ==
+    bnz refund_if_body@8
+    dup2
+    ==
+    bz refund_after_if_else@9
+
+refund_if_body@8:
+    bury 1
+    dup
+
+refund_after_inlined_smart_contracts.common.refund_recipient@10:
+    // smart_contracts/voi_usdc_bridge.py:370
+    // assert_wallet_not_flagged(sender)
+    dig 1
+    dup
+    callsub assert_wallet_not_flagged
+    // smart_contracts/voi_usdc_bridge.py:371
+    // if recipient != sender:
+    dig 1
+    !=
+    bz refund_after_if_else@3
+    // smart_contracts/voi_usdc_bridge.py:372
+    // assert_wallet_not_flagged(recipient)
+    dup
+    callsub assert_wallet_not_flagged
+
+refund_after_if_else@3:
+    // smart_contracts/voi_usdc_bridge.py:376
+    // self.guardian_epoch,
+    intc_0 // 0
+    bytec 5 // "guardian_epoch"
+    app_global_get_ex
+    assert // check self.guardian_epoch exists
+    // smart_contracts/voi_usdc_bridge.py:377
+    // op.itob(nonce) + record + recipient.bytes,
+    dig 5
+    dup
+    cover 2
+    dig 6
+    concat
+    uncover 3
+    dup
+    cover 3
+    concat
+    // smart_contracts/voi_usdc_bridge.py:375
+    // UInt64(MSG_REFUND),
+    pushint 7
+    // smart_contracts/voi_usdc_bridge.py:374-378
+    // admin_digest(
+    //     UInt64(MSG_REFUND),
+    //     self.guardian_epoch,
+    //     op.itob(nonce) + record + recipient.bytes,
+    // ),
+    cover 2
+    callsub admin_digest
+    // smart_contracts/voi_usdc_bridge.py:381
+    // self.guardian_count,
+    intc_0 // 0
+    bytec_2 // "guardian_count"
+    app_global_get_ex
+    assert // check self.guardian_count exists
+    // smart_contracts/voi_usdc_bridge.py:382
+    // self.threshold,
+    intc_0 // 0
+    bytec 4 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    // smart_contracts/voi_usdc_bridge.py:373-383
+    // verify_m_of_n(
+    //     admin_digest(
+    //         UInt64(MSG_REFUND),
+    //         self.guardian_epoch,
+    //         op.itob(nonce) + record + recipient.bytes,
+    //     ),
+    //     guardian_indices,
+    //     signatures,
+    //     self.guardian_count,
+    //     self.threshold,
+    // )
+    uncover 2
+    dig 10
+    dig 10
+    uncover 4
+    uncover 4
+    callsub verify_m_of_n
+    // smart_contracts/voi_usdc_bridge.py:385
+    // recipient, amount, self.wallet_hourly_cap, self.epoch_length
+    intc_0 // 0
+    bytec 19 // "wallet_hourly_cap"
+    app_global_get_ex
+    assert // check self.wallet_hourly_cap exists
+    intc_0 // 0
+    bytec 10 // "epoch_length"
+    app_global_get_ex
+    assert // check self.epoch_length exists
+    // smart_contracts/voi_usdc_bridge.py:384-386
+    // apply_wallet_rate_limit(
+    //     recipient, amount, self.wallet_hourly_cap, self.epoch_length
+    // )
+    dig 2
+    dig 6
+    dup
+    cover 4
+    uncover 3
+    uncover 3
+    callsub apply_wallet_rate_limit
+    // smart_contracts/voi_usdc_bridge.py:389
+    // self.per_tx_cap,
+    intc_0 // 0
+    bytec 18 // "per_tx_cap"
+    app_global_get_ex
+    assert // check self.per_tx_cap exists
+    // smart_contracts/voi_usdc_bridge.py:390
+    // self.epoch_cap,
+    intc_0 // 0
+    bytec 22 // "epoch_cap"
+    app_global_get_ex
+    assert // check self.epoch_cap exists
+    // smart_contracts/voi_usdc_bridge.py:391
+    // self.epoch_length,
+    intc_0 // 0
+    bytec 10 // "epoch_length"
+    app_global_get_ex
+    assert // check self.epoch_length exists
+    // smart_contracts/voi_usdc_bridge.py:392
+    // self.refund_epoch_start,
+    intc_0 // 0
+    bytec 29 // "refund_epoch_start"
+    app_global_get_ex
+    assert // check self.refund_epoch_start exists
+    // smart_contracts/voi_usdc_bridge.py:393
+    // self.refund_epoch_outflow,
+    intc_0 // 0
+    bytec 35 // "refund_epoch_outflow"
+    app_global_get_ex
+    assert // check self.refund_epoch_outflow exists
+    // smart_contracts/common.py:436
+    // assert amount > 0, "amount must be non-zero"
+    dig 5
+    assert // amount must be non-zero
+    // smart_contracts/common.py:437
+    // assert amount <= per_tx_cap, "per-transaction cap exceeded"
+    dig 5
+    uncover 5
+    <=
+    assert // per-transaction cap exceeded
+    // smart_contracts/common.py:438
+    // last_ts, current_used = refill_bucket(epoch_cap, epoch_length, epoch_start, epoch_outflow)
+    dig 3
+    cover 3
+    callsub refill_bucket
+    // smart_contracts/common.py:135
+    // result = a + b
+    dup
+    dig 4
+    +
+    // smart_contracts/common.py:136
+    // assert result >= a, "uint64 overflow"
+    dup
+    uncover 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/common.py:440
+    // assert new_used <= epoch_cap, "epoch rate limit exceeded"
+    dup
+    uncover 3
+    <=
+    assert // epoch rate limit exceeded
+    // smart_contracts/voi_usdc_bridge.py:387
+    // self.refund_epoch_start, self.refund_epoch_outflow = apply_rate_limit(
+    bytec 29 // "refund_epoch_start"
+    // smart_contracts/voi_usdc_bridge.py:387-394
+    // self.refund_epoch_start, self.refund_epoch_outflow = apply_rate_limit(
+    //     amount,
+    //     self.per_tx_cap,
+    //     self.epoch_cap,
+    //     self.epoch_length,
+    //     self.refund_epoch_start,
+    //     self.refund_epoch_outflow,
+    // )
+    uncover 2
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:387
+    // self.refund_epoch_start, self.refund_epoch_outflow = apply_rate_limit(
+    bytec 35 // "refund_epoch_outflow"
+    // smart_contracts/voi_usdc_bridge.py:387-394
+    // self.refund_epoch_start, self.refund_epoch_outflow = apply_rate_limit(
+    //     amount,
+    //     self.per_tx_cap,
+    //     self.epoch_cap,
+    //     self.epoch_length,
+    //     self.refund_epoch_start,
+    //     self.refund_epoch_outflow,
+    // )
+    swap
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:395
+    // self.total_minted = checked_add(self.total_minted, amount)
+    intc_0 // 0
+    bytec 6 // "total_minted"
+    app_global_get_ex
+    assert // check self.total_minted exists
+    // smart_contracts/common.py:135
+    // result = a + b
+    dup
+    dig 2
+    +
+    // smart_contracts/common.py:136
+    // assert result >= a, "uint64 overflow"
+    dup
+    uncover 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/voi_usdc_bridge.py:395
+    // self.total_minted = checked_add(self.total_minted, amount)
+    bytec 6 // "total_minted"
+    swap
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:396-401
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(self.bridged_asset_id),
+    //     asset_receiver=recipient,
+    //     asset_amount=amount,
+    //     fee=0,
+    // ).submit()
+    itxn_begin
+    // smart_contracts/voi_usdc_bridge.py:397
+    // xfer_asset=Asset(self.bridged_asset_id),
+    intc_0 // 0
+    bytec 12 // "bridged_asset_id"
+    app_global_get_ex
+    assert // check self.bridged_asset_id exists
+    swap
+    itxn_field AssetAmount
+    dig 1
+    itxn_field AssetReceiver
+    itxn_field XferAsset
+    // smart_contracts/voi_usdc_bridge.py:396
+    // itxn.AssetTransfer(
+    pushint 4 // axfer
+    itxn_field TypeEnum
+    // smart_contracts/voi_usdc_bridge.py:400
+    // fee=0,
+    intc_0 // 0
+    itxn_field Fee
+    // smart_contracts/voi_usdc_bridge.py:396-401
+    // itxn.AssetTransfer(
+    //     xfer_asset=Asset(self.bridged_asset_id),
+    //     asset_receiver=recipient,
+    //     asset_amount=amount,
+    //     fee=0,
+    // ).submit()
+    itxn_submit
+    // smart_contracts/voi_usdc_bridge.py:402
+    // itxn.Payment(receiver=sender, amount=TRANSFER_BOX_MBR, fee=0).submit()
+    itxn_begin
+    intc 9 // 38100
+    itxn_field Amount
+    uncover 2
+    itxn_field Receiver
+    intc_1 // pay
+    itxn_field TypeEnum
+    intc_0 // 0
+    itxn_field Fee
+    itxn_submit
+    // smart_contracts/voi_usdc_bridge.py:403
+    // self._assert_reserve()
+    callsub _assert_reserve
+    // smart_contracts/voi_usdc_bridge.py:404
+    // log(b"REFUND", op.itob(nonce), recipient.bytes)
+    pushbytes 0x524546554e44
+    uncover 2
+    concat
+    swap
+    concat
+    log
+    // smart_contracts/voi_usdc_bridge.py:345
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+refund_after_if_else@9:
+    swap
+    // smart_contracts/voi_usdc_bridge.py:369
+    // recipient = refund_recipient(sender, refund_to)
+    b refund_after_inlined_smart_contracts.common.refund_recipient@10
+
+
+// smart_contracts.voi_usdc_bridge.VoiUsdcBridge.cleanup_claimed_transfer[routing]() -> void:
+cleanup_claimed_transfer:
+    // smart_contracts/voi_usdc_bridge.py:406
     // @arc4.abimethod
     txna ApplicationArgs 1
     dup
@@ -2230,15 +2960,15 @@ refund:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:326
-    // self._live_preamble()
-    callsub _live_preamble
-    // smart_contracts/voi_usdc_bridge.py:327
+    // smart_contracts/voi_usdc_bridge.py:418
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/voi_usdc_bridge.py:419
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:328
+    // smart_contracts/voi_usdc_bridge.py:420
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -2247,35 +2977,27 @@ refund:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/common.py:218
+    // smart_contracts/common.py:238
     // return Bytes(TRANSFER_PREFIX) + op.itob(nonce)
     uncover 2
     itob
-    pushbytes 0x54
+    bytec 36 // 0x54
     dig 1
     concat
-    // smart_contracts/common.py:246
+    // smart_contracts/common.py:297
     // record, exists = op.Box.get(key)
     dup
     box_get
-    // smart_contracts/common.py:247
-    // assert exists, "no refundable transfer"
-    assert // no refundable transfer
-    // smart_contracts/common.py:248
-    // assert Global.latest_timestamp > op.extract_uint64(record, 72), "transfer deadline not passed"
-    global LatestTimestamp
-    dig 1
-    pushint 72
-    extract_uint64
-    >
-    assert // transfer deadline not passed
-    // smart_contracts/common.py:249
+    // smart_contracts/common.py:298
+    // assert exists, "no claimed transfer"
+    assert // no claimed transfer
+    // smart_contracts/common.py:299
     // assert op.Box.delete(key), "transfer box delete failed"
     swap
     box_del
     assert // transfer box delete failed
-    // smart_contracts/common.py:250
-    // return record, Account(op.extract(record, 0, 32)), op.extract_uint64(record, 64)
+    // smart_contracts/common.py:300
+    // return record, Account(op.extract(record, 0, 32))
     dup
     extract 0 32
     dup
@@ -2283,175 +3005,59 @@ refund:
     intc_3 // 32
     ==
     assert // Address length is 32 bytes
-    dig 1
-    pushint 64
-    extract_uint64
-    // smart_contracts/voi_usdc_bridge.py:331
-    // admin_digest(UInt64(MSG_REFUND), self.guardian_epoch, op.itob(nonce) + record),
+    // smart_contracts/voi_usdc_bridge.py:425
+    // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    dig 4
-    uncover 4
+    // smart_contracts/voi_usdc_bridge.py:426
+    // op.itob(nonce) + record,
+    dig 3
+    uncover 3
     concat
-    pushint 7
+    // smart_contracts/voi_usdc_bridge.py:424
+    // UInt64(MSG_CLEANUP_TRANSFER),
+    pushint 12
+    // smart_contracts/voi_usdc_bridge.py:423-427
+    // admin_digest(
+    //     UInt64(MSG_CLEANUP_TRANSFER),
+    //     self.guardian_epoch,
+    //     op.itob(nonce) + record,
+    // ),
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:334
+    // smart_contracts/voi_usdc_bridge.py:430
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:335
+    // smart_contracts/voi_usdc_bridge.py:431
     // self.threshold,
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    // smart_contracts/voi_usdc_bridge.py:330-336
+    // smart_contracts/voi_usdc_bridge.py:422-432
     // verify_m_of_n(
-    //     admin_digest(UInt64(MSG_REFUND), self.guardian_epoch, op.itob(nonce) + record),
+    //     admin_digest(
+    //         UInt64(MSG_CLEANUP_TRANSFER),
+    //         self.guardian_epoch,
+    //         op.itob(nonce) + record,
+    //     ),
     //     guardian_indices,
     //     signatures,
     //     self.guardian_count,
     //     self.threshold,
     // )
     uncover 2
-    uncover 7
-    uncover 7
+    uncover 6
+    uncover 6
     uncover 4
     uncover 4
     callsub verify_m_of_n
-    // smart_contracts/voi_usdc_bridge.py:339
-    // self.per_tx_cap,
-    intc_0 // 0
-    bytec 17 // "per_tx_cap"
-    app_global_get_ex
-    assert // check self.per_tx_cap exists
-    // smart_contracts/voi_usdc_bridge.py:340
-    // self.epoch_cap,
-    intc_0 // 0
-    bytec 21 // "epoch_cap"
-    app_global_get_ex
-    assert // check self.epoch_cap exists
-    // smart_contracts/voi_usdc_bridge.py:341
-    // self.epoch_length,
-    intc_0 // 0
-    bytec 28 // "epoch_length"
-    app_global_get_ex
-    assert // check self.epoch_length exists
-    // smart_contracts/voi_usdc_bridge.py:342
-    // self.epoch_start,
-    intc_0 // 0
-    bytec 18 // "epoch_start"
-    app_global_get_ex
-    assert // check self.epoch_start exists
-    // smart_contracts/voi_usdc_bridge.py:343
-    // self.epoch_outflow,
-    intc_0 // 0
-    bytec 22 // "epoch_outflow"
-    app_global_get_ex
-    assert // check self.epoch_outflow exists
-    // smart_contracts/voi_usdc_bridge.py:337-344
-    // self.epoch_start, self.epoch_outflow = apply_rate_limit(
-    //     amount,
-    //     self.per_tx_cap,
-    //     self.epoch_cap,
-    //     self.epoch_length,
-    //     self.epoch_start,
-    //     self.epoch_outflow,
-    // )
-    dig 5
-    cover 5
-    callsub apply_rate_limit
-    // smart_contracts/voi_usdc_bridge.py:337
-    // self.epoch_start, self.epoch_outflow = apply_rate_limit(
-    bytec 18 // "epoch_start"
-    // smart_contracts/voi_usdc_bridge.py:337-344
-    // self.epoch_start, self.epoch_outflow = apply_rate_limit(
-    //     amount,
-    //     self.per_tx_cap,
-    //     self.epoch_cap,
-    //     self.epoch_length,
-    //     self.epoch_start,
-    //     self.epoch_outflow,
-    // )
-    uncover 2
-    app_global_put
-    // smart_contracts/voi_usdc_bridge.py:337
-    // self.epoch_start, self.epoch_outflow = apply_rate_limit(
-    bytec 22 // "epoch_outflow"
-    // smart_contracts/voi_usdc_bridge.py:337-344
-    // self.epoch_start, self.epoch_outflow = apply_rate_limit(
-    //     amount,
-    //     self.per_tx_cap,
-    //     self.epoch_cap,
-    //     self.epoch_length,
-    //     self.epoch_start,
-    //     self.epoch_outflow,
-    // )
-    swap
-    app_global_put
-    // smart_contracts/voi_usdc_bridge.py:345
-    // self.total_minted = checked_add(self.total_minted, amount)
-    intc_0 // 0
-    bytec 6 // "total_minted"
-    app_global_get_ex
-    assert // check self.total_minted exists
-    // smart_contracts/common.py:115
-    // result = a + b
-    dup
-    dig 2
-    +
-    // smart_contracts/common.py:116
-    // assert result >= a, "uint64 overflow"
-    dup
-    uncover 2
-    >=
-    assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:345
-    // self.total_minted = checked_add(self.total_minted, amount)
-    bytec 6 // "total_minted"
-    swap
-    app_global_put
-    // smart_contracts/voi_usdc_bridge.py:346-351
-    // itxn.AssetTransfer(
-    //     xfer_asset=Asset(self.bridged_asset_id),
-    //     asset_receiver=sender,
-    //     asset_amount=amount,
-    //     fee=0,
-    // ).submit()
-    itxn_begin
-    // smart_contracts/voi_usdc_bridge.py:347
-    // xfer_asset=Asset(self.bridged_asset_id),
-    intc_0 // 0
-    bytec 11 // "bridged_asset_id"
-    app_global_get_ex
-    assert // check self.bridged_asset_id exists
-    swap
-    itxn_field AssetAmount
-    dig 1
-    itxn_field AssetReceiver
-    itxn_field XferAsset
-    // smart_contracts/voi_usdc_bridge.py:346
-    // itxn.AssetTransfer(
-    pushint 4 // axfer
-    itxn_field TypeEnum
-    // smart_contracts/voi_usdc_bridge.py:350
-    // fee=0,
-    intc_0 // 0
-    itxn_field Fee
-    // smart_contracts/voi_usdc_bridge.py:346-351
-    // itxn.AssetTransfer(
-    //     xfer_asset=Asset(self.bridged_asset_id),
-    //     asset_receiver=sender,
-    //     asset_amount=amount,
-    //     fee=0,
-    // ).submit()
-    itxn_submit
-    // smart_contracts/voi_usdc_bridge.py:352
+    // smart_contracts/voi_usdc_bridge.py:433
     // itxn.Payment(receiver=sender, amount=TRANSFER_BOX_MBR, fee=0).submit()
     itxn_begin
     intc 9 // 38100
@@ -2462,16 +3068,13 @@ refund:
     intc_0 // 0
     itxn_field Fee
     itxn_submit
-    // smart_contracts/voi_usdc_bridge.py:353
-    // self._assert_reserve()
-    callsub _assert_reserve
-    // smart_contracts/voi_usdc_bridge.py:354
-    // log(b"REFUND", op.itob(nonce))
-    pushbytes 0x524546554e44
+    // smart_contracts/voi_usdc_bridge.py:434
+    // log(b"CLEANUP", op.itob(nonce))
+    pushbytes 0x434c45414e5550
     swap
     concat
     log
-    // smart_contracts/voi_usdc_bridge.py:318
+    // smart_contracts/voi_usdc_bridge.py:406
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -2479,29 +3082,29 @@ refund:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.pause[routing]() -> void:
 pause:
-    // smart_contracts/voi_usdc_bridge.py:358
+    // smart_contracts/voi_usdc_bridge.py:438
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:359
+    // smart_contracts/voi_usdc_bridge.py:439
     // assert Txn.sender == self.pauser, "only pauser"
     txn Sender
     intc_0 // 0
-    bytec 16 // "pauser"
+    bytec 17 // "pauser"
     app_global_get_ex
     assert // check self.pauser exists
     ==
     assert // only pauser
-    // smart_contracts/voi_usdc_bridge.py:360
+    // smart_contracts/voi_usdc_bridge.py:440
     // self.paused = UInt64(1)
     bytec 9 // "paused"
     intc_1 // 1
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:361
+    // smart_contracts/voi_usdc_bridge.py:441
     // self.unpause_ready_round = UInt64(0)
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:356
+    // smart_contracts/voi_usdc_bridge.py:436
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -2509,10 +3112,10 @@ pause:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.propose_unpause[routing]() -> void:
 propose_unpause:
-    // smart_contracts/voi_usdc_bridge.py:365
+    // smart_contracts/voi_usdc_bridge.py:445
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:366
+    // smart_contracts/voi_usdc_bridge.py:446
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -2521,16 +3124,16 @@ propose_unpause:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:367
+    // smart_contracts/voi_usdc_bridge.py:447
     // assert Txn.sender == self.pauser, "only pauser"
     txn Sender
     intc_0 // 0
-    bytec 16 // "pauser"
+    bytec 17 // "pauser"
     app_global_get_ex
     assert // check self.pauser exists
     ==
     assert // only pauser
-    // smart_contracts/voi_usdc_bridge.py:368
+    // smart_contracts/voi_usdc_bridge.py:448
     // assert self.paused == 1, "not paused"
     intc_0 // 0
     bytec 9 // "paused"
@@ -2539,26 +3142,26 @@ propose_unpause:
     intc_1 // 1
     ==
     assert // not paused
-    // smart_contracts/voi_usdc_bridge.py:369
+    // smart_contracts/voi_usdc_bridge.py:449
     // assert self.unpause_ready_round == 0, "unpause already proposed"
     intc_0 // 0
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     app_global_get_ex
     assert // check self.unpause_ready_round exists
     !
     assert // unpause already proposed
-    // smart_contracts/voi_usdc_bridge.py:370
+    // smart_contracts/voi_usdc_bridge.py:450
     // self.unpause_ready_round = Global.round + self.timelock_rounds
     global Round
     intc_0 // 0
-    bytec 19 // "timelock_rounds"
+    bytec 20 // "timelock_rounds"
     app_global_get_ex
     assert // check self.timelock_rounds exists
     +
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:363
+    // smart_contracts/voi_usdc_bridge.py:443
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -2566,7 +3169,7 @@ propose_unpause:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.guardian_propose_unpause[routing]() -> void:
 guardian_propose_unpause:
-    // smart_contracts/voi_usdc_bridge.py:372
+    // smart_contracts/voi_usdc_bridge.py:452
     // @arc4.abimethod
     txna ApplicationArgs 1
     dup
@@ -2590,15 +3193,15 @@ guardian_propose_unpause:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:374
+    // smart_contracts/voi_usdc_bridge.py:454
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:375
+    // smart_contracts/voi_usdc_bridge.py:455
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:376
+    // smart_contracts/voi_usdc_bridge.py:456
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -2607,7 +3210,7 @@ guardian_propose_unpause:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:377
+    // smart_contracts/voi_usdc_bridge.py:457
     // assert self.paused == 1, "not paused"
     intc_0 // 0
     bytec 9 // "paused"
@@ -2616,31 +3219,31 @@ guardian_propose_unpause:
     intc_1 // 1
     ==
     assert // not paused
-    // smart_contracts/voi_usdc_bridge.py:378
+    // smart_contracts/voi_usdc_bridge.py:458
     // assert self.unpause_ready_round == 0, "unpause already proposed"
     intc_0 // 0
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     app_global_get_ex
     assert // check self.unpause_ready_round exists
     !
     assert // unpause already proposed
-    // smart_contracts/voi_usdc_bridge.py:381
+    // smart_contracts/voi_usdc_bridge.py:461
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:382
+    // smart_contracts/voi_usdc_bridge.py:462
     // op.itob(self.admin_nonce),
     intc_0 // 0
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     app_global_get_ex
     assert // check self.admin_nonce exists
     itob
-    // smart_contracts/voi_usdc_bridge.py:380
+    // smart_contracts/voi_usdc_bridge.py:460
     // UInt64(MSG_GUARDIAN_PROPOSE_UNPAUSE),
     pushint 5
-    // smart_contracts/voi_usdc_bridge.py:379-383
+    // smart_contracts/voi_usdc_bridge.py:459-463
     // digest = admin_digest(
     //     UInt64(MSG_GUARDIAN_PROPOSE_UNPAUSE),
     //     self.guardian_epoch,
@@ -2648,19 +3251,19 @@ guardian_propose_unpause:
     // )
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:388
+    // smart_contracts/voi_usdc_bridge.py:468
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:389
+    // smart_contracts/voi_usdc_bridge.py:469
     // self.unpause_threshold,
     intc_0 // 0
-    bytec 13 // "unpause_threshold"
+    bytec 14 // "unpause_threshold"
     app_global_get_ex
     assert // check self.unpause_threshold exists
-    // smart_contracts/voi_usdc_bridge.py:384-390
+    // smart_contracts/voi_usdc_bridge.py:464-470
     // verify_m_of_n(
     //     digest,
     //     guardian_indices,
@@ -2671,44 +3274,44 @@ guardian_propose_unpause:
     uncover 2
     cover 4
     callsub verify_m_of_n
-    // smart_contracts/voi_usdc_bridge.py:391
+    // smart_contracts/voi_usdc_bridge.py:471
     // self.unpause_ready_round = Global.round + self.timelock_rounds
     global Round
     intc_0 // 0
-    bytec 19 // "timelock_rounds"
+    bytec 20 // "timelock_rounds"
     app_global_get_ex
     assert // check self.timelock_rounds exists
     +
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:392
+    // smart_contracts/voi_usdc_bridge.py:472
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
     intc_0 // 0
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     app_global_get_ex
     assert // check self.admin_nonce exists
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    // smart_contracts/voi_usdc_bridge.py:392
+    // smart_contracts/voi_usdc_bridge.py:472
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
     intc_1 // 1
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:392
+    // smart_contracts/voi_usdc_bridge.py:472
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:372
+    // smart_contracts/voi_usdc_bridge.py:452
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -2716,7 +3319,7 @@ guardian_propose_unpause:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.execute_unpause[routing]() -> void:
 execute_unpause:
-    // smart_contracts/voi_usdc_bridge.py:394
+    // smart_contracts/voi_usdc_bridge.py:474
     // @arc4.abimethod
     txna ApplicationArgs 1
     dup
@@ -2740,15 +3343,15 @@ execute_unpause:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:396
+    // smart_contracts/voi_usdc_bridge.py:476
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:397
+    // smart_contracts/voi_usdc_bridge.py:477
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:398
+    // smart_contracts/voi_usdc_bridge.py:478
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -2757,7 +3360,7 @@ execute_unpause:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:399
+    // smart_contracts/voi_usdc_bridge.py:479
     // assert self.paused == 1, "not paused"
     intc_0 // 0
     bytec 9 // "paused"
@@ -2766,34 +3369,34 @@ execute_unpause:
     intc_1 // 1
     ==
     assert // not paused
-    // smart_contracts/voi_usdc_bridge.py:400
+    // smart_contracts/voi_usdc_bridge.py:480
     // assert self.unpause_ready_round > 0, "unpause not proposed"
     intc_0 // 0
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     app_global_get_ex
     assert // check self.unpause_ready_round exists
     dup
     assert // unpause not proposed
-    // smart_contracts/voi_usdc_bridge.py:401
+    // smart_contracts/voi_usdc_bridge.py:481
     // assert Global.round >= self.unpause_ready_round, "unpause timelock active"
     global Round
     dig 1
     >=
     assert // unpause timelock active
-    // smart_contracts/voi_usdc_bridge.py:404
+    // smart_contracts/voi_usdc_bridge.py:484
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:405
+    // smart_contracts/voi_usdc_bridge.py:485
     // op.itob(self.unpause_ready_round),
     swap
     itob
-    // smart_contracts/voi_usdc_bridge.py:403
+    // smart_contracts/voi_usdc_bridge.py:483
     // UInt64(MSG_UNPAUSE),
     intc_2 // 2
-    // smart_contracts/voi_usdc_bridge.py:402-406
+    // smart_contracts/voi_usdc_bridge.py:482-486
     // digest = admin_digest(
     //     UInt64(MSG_UNPAUSE),
     //     self.guardian_epoch,
@@ -2801,19 +3404,19 @@ execute_unpause:
     // )
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:411
+    // smart_contracts/voi_usdc_bridge.py:491
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:412
+    // smart_contracts/voi_usdc_bridge.py:492
     // self.unpause_threshold,
     intc_0 // 0
-    bytec 13 // "unpause_threshold"
+    bytec 14 // "unpause_threshold"
     app_global_get_ex
     assert // check self.unpause_threshold exists
-    // smart_contracts/voi_usdc_bridge.py:407-413
+    // smart_contracts/voi_usdc_bridge.py:487-493
     // verify_m_of_n(
     //     digest,
     //     guardian_indices,
@@ -2824,17 +3427,17 @@ execute_unpause:
     uncover 2
     cover 4
     callsub verify_m_of_n
-    // smart_contracts/voi_usdc_bridge.py:414
+    // smart_contracts/voi_usdc_bridge.py:494
     // self.paused = UInt64(0)
     bytec 9 // "paused"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:415
+    // smart_contracts/voi_usdc_bridge.py:495
     // self.unpause_ready_round = UInt64(0)
-    bytec 10 // "unpause_ready_round"
+    bytec 11 // "unpause_ready_round"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:394
+    // smart_contracts/voi_usdc_bridge.py:474
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -2842,7 +3445,7 @@ execute_unpause:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.set_pauser[routing]() -> void:
 set_pauser:
-    // smart_contracts/voi_usdc_bridge.py:417
+    // smart_contracts/voi_usdc_bridge.py:497
     // @arc4.abimethod
     txna ApplicationArgs 1
     dup
@@ -2872,15 +3475,15 @@ set_pauser:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:424
+    // smart_contracts/voi_usdc_bridge.py:504
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:425
+    // smart_contracts/voi_usdc_bridge.py:505
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:426
+    // smart_contracts/voi_usdc_bridge.py:506
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -2889,40 +3492,40 @@ set_pauser:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:427
+    // smart_contracts/voi_usdc_bridge.py:507
     // assert new_pauser != Global.zero_address, "pauser required"
     dig 2
     global ZeroAddress
     !=
     assert // pauser required
-    // smart_contracts/voi_usdc_bridge.py:428
+    // smart_contracts/voi_usdc_bridge.py:508
     // assert new_pauser != self.recovery, "recovery and pauser must differ"
     intc_0 // 0
-    bytec 20 // "recovery"
+    bytec 21 // "recovery"
     app_global_get_ex
     assert // check self.recovery exists
     dig 3
     !=
     assert // recovery and pauser must differ
-    // smart_contracts/voi_usdc_bridge.py:431
+    // smart_contracts/voi_usdc_bridge.py:511
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:432
+    // smart_contracts/voi_usdc_bridge.py:512
     // op.itob(self.admin_nonce) + new_pauser.bytes,
     intc_0 // 0
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     app_global_get_ex
     assert // check self.admin_nonce exists
     itob
     dig 4
     concat
-    // smart_contracts/voi_usdc_bridge.py:430
+    // smart_contracts/voi_usdc_bridge.py:510
     // UInt64(MSG_SET_PAUSER),
     pushint 6
-    // smart_contracts/voi_usdc_bridge.py:429-433
+    // smart_contracts/voi_usdc_bridge.py:509-513
     // digest = admin_digest(
     //     UInt64(MSG_SET_PAUSER),
     //     self.guardian_epoch,
@@ -2930,19 +3533,19 @@ set_pauser:
     // )
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:438
+    // smart_contracts/voi_usdc_bridge.py:518
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:439
+    // smart_contracts/voi_usdc_bridge.py:519
     // self.threshold,
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    // smart_contracts/voi_usdc_bridge.py:434-440
+    // smart_contracts/voi_usdc_bridge.py:514-520
     // verify_m_of_n(
     //     digest,
     //     guardian_indices,
@@ -2953,38 +3556,38 @@ set_pauser:
     uncover 2
     cover 4
     callsub verify_m_of_n
-    // smart_contracts/voi_usdc_bridge.py:441
+    // smart_contracts/voi_usdc_bridge.py:521
     // self.pauser = new_pauser
-    bytec 16 // "pauser"
+    bytec 17 // "pauser"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:442
+    // smart_contracts/voi_usdc_bridge.py:522
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
     intc_0 // 0
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     app_global_get_ex
     assert // check self.admin_nonce exists
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    // smart_contracts/voi_usdc_bridge.py:442
+    // smart_contracts/voi_usdc_bridge.py:522
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
     intc_1 // 1
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:442
+    // smart_contracts/voi_usdc_bridge.py:522
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:417
+    // smart_contracts/voi_usdc_bridge.py:497
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -2992,7 +3595,7 @@ set_pauser:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.set_recovery[routing]() -> void:
 set_recovery:
-    // smart_contracts/voi_usdc_bridge.py:444
+    // smart_contracts/voi_usdc_bridge.py:524
     // @arc4.abimethod
     txna ApplicationArgs 1
     dup
@@ -3022,15 +3625,15 @@ set_recovery:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:452
+    // smart_contracts/voi_usdc_bridge.py:532
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:453
+    // smart_contracts/voi_usdc_bridge.py:533
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:454
+    // smart_contracts/voi_usdc_bridge.py:534
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -3039,34 +3642,34 @@ set_recovery:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:455
+    // smart_contracts/voi_usdc_bridge.py:535
     // assert new_recovery != self.pauser, "recovery and pauser must differ"
     intc_0 // 0
-    bytec 16 // "pauser"
+    bytec 17 // "pauser"
     app_global_get_ex
     assert // check self.pauser exists
     dig 3
     !=
     assert // recovery and pauser must differ
-    // smart_contracts/voi_usdc_bridge.py:459
+    // smart_contracts/voi_usdc_bridge.py:539
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:460
+    // smart_contracts/voi_usdc_bridge.py:540
     // op.itob(self.admin_nonce) + new_recovery.bytes,
     intc_0 // 0
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     app_global_get_ex
     assert // check self.admin_nonce exists
     itob
     dig 4
     concat
-    // smart_contracts/voi_usdc_bridge.py:458
+    // smart_contracts/voi_usdc_bridge.py:538
     // UInt64(MSG_SET_RECOVERY),
     pushint 9
-    // smart_contracts/voi_usdc_bridge.py:457-461
+    // smart_contracts/voi_usdc_bridge.py:537-541
     // admin_digest(
     //     UInt64(MSG_SET_RECOVERY),
     //     self.guardian_epoch,
@@ -3074,19 +3677,19 @@ set_recovery:
     // ),
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:464
+    // smart_contracts/voi_usdc_bridge.py:544
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:465
+    // smart_contracts/voi_usdc_bridge.py:545
     // self.threshold,
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    // smart_contracts/voi_usdc_bridge.py:456-466
+    // smart_contracts/voi_usdc_bridge.py:536-546
     // verify_m_of_n(
     //     admin_digest(
     //         UInt64(MSG_SET_RECOVERY),
@@ -3101,38 +3704,456 @@ set_recovery:
     uncover 2
     cover 4
     callsub verify_m_of_n
-    // smart_contracts/voi_usdc_bridge.py:467
+    // smart_contracts/voi_usdc_bridge.py:547
     // self.recovery = new_recovery
-    bytec 20 // "recovery"
+    bytec 21 // "recovery"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:468
+    // smart_contracts/voi_usdc_bridge.py:548
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
     intc_0 // 0
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     app_global_get_ex
     assert // check self.admin_nonce exists
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    // smart_contracts/voi_usdc_bridge.py:468
+    // smart_contracts/voi_usdc_bridge.py:548
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
     intc_1 // 1
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:468
+    // smart_contracts/voi_usdc_bridge.py:548
     // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:444
+    // smart_contracts/voi_usdc_bridge.py:524
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.voi_usdc_bridge.VoiUsdcBridge.flag_wallet[routing]() -> void:
+flag_wallet:
+    // smart_contracts/voi_usdc_bridge.py:550
+    // @arc4.abimethod
+    txn GroupIndex
+    intc_1 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_1 // pay
+    ==
+    assert // transaction type is pay
+    txna ApplicationArgs 1
+    dup
+    cover 2
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    txna ApplicationArgs 2
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    dup
+    cover 2
+    cover 3
+    txna ApplicationArgs 3
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 4
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/voi_usdc_bridge.py:559
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/voi_usdc_bridge.py:560
+    // ensure_budget(20_000)
+    intc 4 // 20000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/voi_usdc_bridge.py:561
+    // assert self.bootstrapped == 1, "not bootstrapped"
+    intc_0 // 0
+    bytec_1 // "bootstrapped"
+    app_global_get_ex
+    assert // check self.bootstrapped exists
+    intc_1 // 1
+    ==
+    assert // not bootstrapped
+    // smart_contracts/voi_usdc_bridge.py:562
+    // assert Global.group_size == 2, "flag group size must be 2"
+    global GroupSize
+    intc_2 // 2
+    ==
+    assert // flag group size must be 2
+    // smart_contracts/voi_usdc_bridge.py:563
+    // assert Txn.group_index == 1, "flag must be second"
+    txn GroupIndex
+    intc_1 // 1
+    ==
+    assert // flag must be second
+    // smart_contracts/voi_usdc_bridge.py:564
+    // assert_safe_payment(mbr_payment)
+    dig 4
+    callsub assert_safe_payment
+    // smart_contracts/voi_usdc_bridge.py:565
+    // assert mbr_payment.sender == Txn.sender, "mbr sender"
+    dig 4
+    gtxns Sender
+    txn Sender
+    ==
+    assert // mbr sender
+    // smart_contracts/voi_usdc_bridge.py:566
+    // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
+    dig 4
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // mbr receiver
+    // smart_contracts/voi_usdc_bridge.py:567
+    // assert mbr_payment.amount >= FLAG_BOX_MBR, "insufficient flag box MBR"
+    uncover 4
+    gtxns Amount
+    pushint 44500
+    >=
+    assert // insufficient flag box MBR
+    // smart_contracts/voi_usdc_bridge.py:571
+    // self.guardian_epoch,
+    intc_0 // 0
+    bytec 5 // "guardian_epoch"
+    app_global_get_ex
+    assert // check self.guardian_epoch exists
+    // smart_contracts/voi_usdc_bridge.py:572
+    // op.itob(self.admin_nonce) + wallet.bytes + reason,
+    intc_0 // 0
+    bytec_3 // "admin_nonce"
+    app_global_get_ex
+    assert // check self.admin_nonce exists
+    itob
+    dig 4
+    concat
+    dig 5
+    concat
+    // smart_contracts/voi_usdc_bridge.py:570
+    // UInt64(MSG_FLAG_WALLET),
+    pushint 10
+    // smart_contracts/voi_usdc_bridge.py:569-573
+    // admin_digest(
+    //     UInt64(MSG_FLAG_WALLET),
+    //     self.guardian_epoch,
+    //     op.itob(self.admin_nonce) + wallet.bytes + reason,
+    // ),
+    cover 2
+    callsub admin_digest
+    // smart_contracts/voi_usdc_bridge.py:576
+    // self.guardian_count,
+    intc_0 // 0
+    bytec_2 // "guardian_count"
+    app_global_get_ex
+    assert // check self.guardian_count exists
+    // smart_contracts/voi_usdc_bridge.py:577
+    // self.threshold,
+    intc_0 // 0
+    bytec 4 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    // smart_contracts/voi_usdc_bridge.py:568-578
+    // verify_m_of_n(
+    //     admin_digest(
+    //         UInt64(MSG_FLAG_WALLET),
+    //         self.guardian_epoch,
+    //         op.itob(self.admin_nonce) + wallet.bytes + reason,
+    //     ),
+    //     guardian_indices,
+    //     signatures,
+    //     self.guardian_count,
+    //     self.threshold,
+    // )
+    uncover 2
+    cover 4
+    callsub verify_m_of_n
+    // smart_contracts/common.py:474
+    // assert wallet != Global.zero_address, "zero wallet"
+    dup
+    global ZeroAddress
+    !=
+    assert // zero wallet
+    // smart_contracts/common.py:475
+    // assert reason.length > 0, "flag reason required"
+    dig 1
+    len
+    dup
+    assert // flag reason required
+    // smart_contracts/common.py:476
+    // assert reason.length <= MAX_FLAG_REASON, "flag reason too long"
+    pushint 64
+    <=
+    assert // flag reason too long
+    // smart_contracts/common.py:248
+    // return Bytes(FLAG_PREFIX) + wallet.bytes
+    bytec 31 // 0x46
+    swap
+    concat
+    dup
+    cover 2
+    // smart_contracts/common.py:478
+    // value = op.itob(Global.latest_timestamp) + reason
+    global LatestTimestamp
+    itob
+    uncover 2
+    concat
+    swap
+    // smart_contracts/common.py:313
+    // _value, exists = op.Box.get(key)
+    box_len
+    bury 1
+    // smart_contracts/common.py:479
+    // if box_exists(key):
+    bz flag_wallet_after_if_else@3
+    // smart_contracts/common.py:480
+    // assert op.Box.delete(key), "flag box delete failed"
+    dig 1
+    box_del
+    assert // flag box delete failed
+
+flag_wallet_after_if_else@3:
+    // smart_contracts/common.py:481
+    // assert op.Box.create(key, value.length), "flag box create failed"
+    dup
+    len
+    uncover 2
+    dup
+    uncover 2
+    box_create
+    assert // flag box create failed
+    // smart_contracts/common.py:482
+    // op.Box.put(key, value)
+    swap
+    box_put
+    // smart_contracts/voi_usdc_bridge.py:580
+    // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+    intc_0 // 0
+    bytec_3 // "admin_nonce"
+    app_global_get_ex
+    assert // check self.admin_nonce exists
+    // smart_contracts/common.py:135
+    // result = a + b
+    dup
+    // smart_contracts/voi_usdc_bridge.py:580
+    // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+    intc_1 // 1
+    // smart_contracts/common.py:135
+    // result = a + b
+    +
+    // smart_contracts/common.py:136
+    // assert result >= a, "uint64 overflow"
+    dup
+    uncover 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/voi_usdc_bridge.py:580
+    // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+    bytec_3 // "admin_nonce"
+    swap
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:581
+    // log(b"FLAG", wallet.bytes, reason)
+    pushbytes 0x464c4147
+    uncover 2
+    concat
+    swap
+    concat
+    log
+    // smart_contracts/voi_usdc_bridge.py:550
+    // @arc4.abimethod
+    intc_1 // 1
+    return
+
+
+// smart_contracts.voi_usdc_bridge.VoiUsdcBridge.unflag_wallet[routing]() -> void:
+unflag_wallet:
+    // smart_contracts/voi_usdc_bridge.py:583
+    // @arc4.abimethod
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    txna ApplicationArgs 2
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    txna ApplicationArgs 3
+    dup
+    intc_0 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/voi_usdc_bridge.py:590
+    // self._admin_preamble()
+    callsub _admin_preamble
+    // smart_contracts/voi_usdc_bridge.py:591
+    // ensure_budget(20_000)
+    intc 4 // 20000
+    intc_0 // 0
+    callsub ensure_budget
+    // smart_contracts/voi_usdc_bridge.py:592
+    // assert self.bootstrapped == 1, "not bootstrapped"
+    intc_0 // 0
+    bytec_1 // "bootstrapped"
+    app_global_get_ex
+    assert // check self.bootstrapped exists
+    intc_1 // 1
+    ==
+    assert // not bootstrapped
+    // smart_contracts/voi_usdc_bridge.py:596
+    // self.guardian_epoch,
+    intc_0 // 0
+    bytec 5 // "guardian_epoch"
+    app_global_get_ex
+    assert // check self.guardian_epoch exists
+    // smart_contracts/voi_usdc_bridge.py:597
+    // op.itob(self.admin_nonce) + wallet.bytes,
+    intc_0 // 0
+    bytec_3 // "admin_nonce"
+    app_global_get_ex
+    assert // check self.admin_nonce exists
+    itob
+    dig 4
+    concat
+    // smart_contracts/voi_usdc_bridge.py:595
+    // UInt64(MSG_UNFLAG_WALLET),
+    pushint 11
+    // smart_contracts/voi_usdc_bridge.py:594-598
+    // admin_digest(
+    //     UInt64(MSG_UNFLAG_WALLET),
+    //     self.guardian_epoch,
+    //     op.itob(self.admin_nonce) + wallet.bytes,
+    // ),
+    cover 2
+    callsub admin_digest
+    // smart_contracts/voi_usdc_bridge.py:601
+    // self.guardian_count,
+    intc_0 // 0
+    bytec_2 // "guardian_count"
+    app_global_get_ex
+    assert // check self.guardian_count exists
+    // smart_contracts/voi_usdc_bridge.py:602
+    // self.threshold,
+    intc_0 // 0
+    bytec 4 // "threshold"
+    app_global_get_ex
+    assert // check self.threshold exists
+    // smart_contracts/voi_usdc_bridge.py:593-603
+    // verify_m_of_n(
+    //     admin_digest(
+    //         UInt64(MSG_UNFLAG_WALLET),
+    //         self.guardian_epoch,
+    //         op.itob(self.admin_nonce) + wallet.bytes,
+    //     ),
+    //     guardian_indices,
+    //     signatures,
+    //     self.guardian_count,
+    //     self.threshold,
+    // )
+    uncover 2
+    cover 4
+    callsub verify_m_of_n
+    // smart_contracts/common.py:487
+    // assert wallet != Global.zero_address, "zero wallet"
+    dup
+    global ZeroAddress
+    !=
+    assert // zero wallet
+    // smart_contracts/common.py:248
+    // return Bytes(FLAG_PREFIX) + wallet.bytes
+    bytec 31 // 0x46
+    dig 1
+    concat
+    // smart_contracts/common.py:488
+    // assert op.Box.delete(flag_key(wallet)), "wallet is not flagged"
+    box_del
+    assert // wallet is not flagged
+    // smart_contracts/voi_usdc_bridge.py:605
+    // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+    intc_0 // 0
+    bytec_3 // "admin_nonce"
+    app_global_get_ex
+    assert // check self.admin_nonce exists
+    // smart_contracts/common.py:135
+    // result = a + b
+    dup
+    // smart_contracts/voi_usdc_bridge.py:605
+    // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+    intc_1 // 1
+    // smart_contracts/common.py:135
+    // result = a + b
+    +
+    // smart_contracts/common.py:136
+    // assert result >= a, "uint64 overflow"
+    dup
+    uncover 2
+    >=
+    assert // uint64 overflow
+    // smart_contracts/voi_usdc_bridge.py:605
+    // self.admin_nonce = checked_add(self.admin_nonce, UInt64(1))
+    bytec_3 // "admin_nonce"
+    swap
+    app_global_put
+    // smart_contracts/voi_usdc_bridge.py:606
+    // log(b"UNFLAG", wallet.bytes)
+    pushbytes 0x554e464c4147
+    swap
+    concat
+    log
+    // smart_contracts/voi_usdc_bridge.py:583
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -3140,7 +4161,7 @@ set_recovery:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.propose_rotation[routing]() -> void:
 propose_rotation:
-    // smart_contracts/voi_usdc_bridge.py:470
+    // smart_contracts/voi_usdc_bridge.py:608
     // @arc4.abimethod
     txn GroupIndex
     intc_1 // 1
@@ -3197,21 +4218,29 @@ propose_rotation:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:480
+    // smart_contracts/voi_usdc_bridge.py:618
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:481
+    // smart_contracts/voi_usdc_bridge.py:619
     // assert Global.round <= expiry_round, "rotation attestation expired"
     global Round
     dig 3
     <=
     assert // rotation attestation expired
-    // smart_contracts/voi_usdc_bridge.py:482
+    // smart_contracts/voi_usdc_bridge.py:620
+    // assert expiry_round <= Global.round + MAX_PROPOSAL_LIFETIME_ROUNDS, "rotation expiry too far"
+    global Round
+    pushint 30000
+    +
+    dig 3
+    >=
+    assert // rotation expiry too far
+    // smart_contracts/voi_usdc_bridge.py:621
     // self._queue_rotation(mbr_payment, new_guardian_keys, new_threshold, self.timelock_rounds)
     intc_0 // 0
-    bytec 19 // "timelock_rounds"
+    bytec 20 // "timelock_rounds"
     app_global_get_ex
     assert // check self.timelock_rounds exists
     uncover 6
@@ -3219,47 +4248,47 @@ propose_rotation:
     dig 6
     uncover 3
     callsub _queue_rotation
-    // smart_contracts/voi_usdc_bridge.py:485
+    // smart_contracts/voi_usdc_bridge.py:624
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:486
+    // smart_contracts/voi_usdc_bridge.py:625
     // op.itob(self.rotation_nonce)
     intc_0 // 0
     bytec 8 // "rotation_nonce"
     app_global_get_ex
     assert // check self.rotation_nonce exists
     itob
-    // smart_contracts/voi_usdc_bridge.py:487
+    // smart_contracts/voi_usdc_bridge.py:626
     // + op.itob(expiry_round)
     uncover 4
     itob
-    // smart_contracts/voi_usdc_bridge.py:486-487
+    // smart_contracts/voi_usdc_bridge.py:625-626
     // op.itob(self.rotation_nonce)
     // + op.itob(expiry_round)
     concat
-    // smart_contracts/voi_usdc_bridge.py:486-488
+    // smart_contracts/voi_usdc_bridge.py:625-627
     // op.itob(self.rotation_nonce)
     // + op.itob(expiry_round)
     // + new_guardian_keys
     uncover 5
     concat
-    // smart_contracts/voi_usdc_bridge.py:489
+    // smart_contracts/voi_usdc_bridge.py:628
     // + op.itob(new_threshold),
     uncover 4
     itob
-    // smart_contracts/voi_usdc_bridge.py:486-489
+    // smart_contracts/voi_usdc_bridge.py:625-628
     // op.itob(self.rotation_nonce)
     // + op.itob(expiry_round)
     // + new_guardian_keys
     // + op.itob(new_threshold),
     concat
-    // smart_contracts/voi_usdc_bridge.py:484
+    // smart_contracts/voi_usdc_bridge.py:623
     // UInt64(MSG_ROTATE),
     pushint 3
-    // smart_contracts/voi_usdc_bridge.py:483-490
+    // smart_contracts/voi_usdc_bridge.py:622-629
     // digest = admin_digest(
     //     UInt64(MSG_ROTATE),
     //     self.guardian_epoch,
@@ -3270,19 +4299,19 @@ propose_rotation:
     // )
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:495
+    // smart_contracts/voi_usdc_bridge.py:634
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:496
+    // smart_contracts/voi_usdc_bridge.py:635
     // self.threshold,
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    // smart_contracts/voi_usdc_bridge.py:491-497
+    // smart_contracts/voi_usdc_bridge.py:630-636
     // verify_m_of_n(
     //     digest,
     //     guardian_indices,
@@ -3293,7 +4322,7 @@ propose_rotation:
     uncover 2
     cover 4
     callsub verify_m_of_n
-    // smart_contracts/voi_usdc_bridge.py:470
+    // smart_contracts/voi_usdc_bridge.py:608
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -3301,7 +4330,7 @@ propose_rotation:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.recovery_propose_rotation[routing]() -> void:
 recovery_propose_rotation:
-    // smart_contracts/voi_usdc_bridge.py:499
+    // smart_contracts/voi_usdc_bridge.py:638
     // @arc4.abimethod
     txn GroupIndex
     intc_1 // 1
@@ -3329,35 +4358,35 @@ recovery_propose_rotation:
     ==
     assert // invalid number of bytes for arc4.uint64
     btoi
-    // smart_contracts/voi_usdc_bridge.py:507
+    // smart_contracts/voi_usdc_bridge.py:646
     // ensure_budget(5_000)
     pushint 5000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:508
+    // smart_contracts/voi_usdc_bridge.py:647
     // assert self.recovery != Global.zero_address, "recovery disabled"
     intc_0 // 0
-    bytec 20 // "recovery"
+    bytec 21 // "recovery"
     app_global_get_ex
     assert // check self.recovery exists
     dup
     global ZeroAddress
     !=
     assert // recovery disabled
-    // smart_contracts/voi_usdc_bridge.py:509
+    // smart_contracts/voi_usdc_bridge.py:648
     // assert Txn.sender == self.recovery, "only recovery"
     txn Sender
     ==
     assert // only recovery
-    // smart_contracts/voi_usdc_bridge.py:514
+    // smart_contracts/voi_usdc_bridge.py:653
     // self.timelock_rounds * RECOVERY_DELAY_MULTIPLIER,
     intc_0 // 0
-    bytec 19 // "timelock_rounds"
+    bytec 20 // "timelock_rounds"
     app_global_get_ex
     assert // check self.timelock_rounds exists
     pushint 7
     *
-    // smart_contracts/voi_usdc_bridge.py:510-515
+    // smart_contracts/voi_usdc_bridge.py:649-654
     // self._queue_rotation(
     //     mbr_payment,
     //     new_guardian_keys,
@@ -3365,7 +4394,7 @@ recovery_propose_rotation:
     //     self.timelock_rounds * RECOVERY_DELAY_MULTIPLIER,
     // )
     callsub _queue_rotation
-    // smart_contracts/voi_usdc_bridge.py:516
+    // smart_contracts/voi_usdc_bridge.py:655
     // log(b"RECOVERY", op.itob(self.pending_ready_round))
     intc_0 // 0
     bytec 7 // "pending_ready_round"
@@ -3376,7 +4405,7 @@ recovery_propose_rotation:
     swap
     concat
     log
-    // smart_contracts/voi_usdc_bridge.py:499
+    // smart_contracts/voi_usdc_bridge.py:638
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -3384,7 +4413,7 @@ recovery_propose_rotation:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.execute_rotation[routing]() -> void:
 execute_rotation:
-    // smart_contracts/voi_usdc_bridge.py:518
+    // smart_contracts/voi_usdc_bridge.py:657
     // @arc4.abimethod
     txn GroupIndex
     intc_1 // 1
@@ -3406,15 +4435,15 @@ execute_rotation:
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
     swap
-    // smart_contracts/voi_usdc_bridge.py:520
+    // smart_contracts/voi_usdc_bridge.py:659
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:521
+    // smart_contracts/voi_usdc_bridge.py:660
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:522
+    // smart_contracts/voi_usdc_bridge.py:661
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -3423,7 +4452,7 @@ execute_rotation:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:523
+    // smart_contracts/voi_usdc_bridge.py:662
     // assert self.pending_ready_round > 0, "no pending rotation"
     intc_0 // 0
     bytec 7 // "pending_ready_round"
@@ -3431,54 +4460,54 @@ execute_rotation:
     assert // check self.pending_ready_round exists
     dup
     assert // no pending rotation
-    // smart_contracts/voi_usdc_bridge.py:524
+    // smart_contracts/voi_usdc_bridge.py:663
     // assert Global.round >= self.pending_ready_round, "rotation timelock active"
     global Round
     <=
     assert // rotation timelock active
-    // smart_contracts/voi_usdc_bridge.py:525
+    // smart_contracts/voi_usdc_bridge.py:664
     // assert Global.group_size == 2, "rotation group size must be 2"
     global GroupSize
     intc_2 // 2
     ==
     assert // rotation group size must be 2
-    // smart_contracts/voi_usdc_bridge.py:526
+    // smart_contracts/voi_usdc_bridge.py:665
     // assert Txn.group_index == 1, "rotation must be second"
     txn GroupIndex
     intc_1 // 1
     ==
     assert // rotation must be second
-    // smart_contracts/voi_usdc_bridge.py:527
+    // smart_contracts/voi_usdc_bridge.py:666
     // assert_safe_payment(mbr_payment)
     dup
     callsub assert_safe_payment
-    // smart_contracts/voi_usdc_bridge.py:528
+    // smart_contracts/voi_usdc_bridge.py:667
     // assert mbr_payment.sender == Txn.sender, "mbr sender"
     dup
     gtxns Sender
     txn Sender
     ==
     assert // mbr sender
-    // smart_contracts/voi_usdc_bridge.py:529
+    // smart_contracts/voi_usdc_bridge.py:668
     // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
     gtxns Receiver
     global CurrentApplicationAddress
     ==
     assert // mbr receiver
-    // smart_contracts/voi_usdc_bridge.py:530
+    // smart_contracts/voi_usdc_bridge.py:669
     // new_keys = self.pending_guardians.value
-    bytec 15 // 0x50
+    bytec 16 // 0x50
     box_get
     swap
     cover 2
     assert // check self.pending_guardians exists
-    bytec 15 // 0x50
-    // smart_contracts/voi_usdc_bridge.py:532
+    bytec 16 // 0x50
+    // smart_contracts/voi_usdc_bridge.py:671
     // new_mbr = box_mbr(UInt64(1), new_keys.length)
     box_len
     pop
     intc_1 // 1
-    // smart_contracts/common.py:128
+    // smart_contracts/common.py:148
     // return BOX_BASE_MBR + BOX_BYTE_MBR * (name_len + value_len)
     +
     intc 5 // 400
@@ -3487,15 +4516,15 @@ execute_rotation:
     +
     dup
     cover 4
-    // smart_contracts/voi_usdc_bridge.py:531
+    // smart_contracts/voi_usdc_bridge.py:670
     // old_keys = self.guardians.value
-    bytec 14 // 0x47
-    // smart_contracts/voi_usdc_bridge.py:533
+    bytec 15 // 0x47
+    // smart_contracts/voi_usdc_bridge.py:672
     // old_mbr = box_mbr(UInt64(1), old_keys.length)
     box_len
     assert // check self.guardians exists
     intc_1 // 1
-    // smart_contracts/common.py:128
+    // smart_contracts/common.py:148
     // return BOX_BASE_MBR + BOX_BYTE_MBR * (name_len + value_len)
     +
     intc 5 // 400
@@ -3504,17 +4533,17 @@ execute_rotation:
     +
     dup
     cover 5
-    // smart_contracts/voi_usdc_bridge.py:535
+    // smart_contracts/voi_usdc_bridge.py:674
     // required_mbr = UInt64(0)
     intc_0 // 0
     cover 5
-    // smart_contracts/voi_usdc_bridge.py:536
+    // smart_contracts/voi_usdc_bridge.py:675
     // if new_mbr > old_mbr + pending_mbr:
     dig 1
     +
     >
     bz execute_rotation_after_if_else@3
-    // smart_contracts/voi_usdc_bridge.py:537
+    // smart_contracts/voi_usdc_bridge.py:676
     // required_mbr = new_mbr - old_mbr - pending_mbr
     dig 5
     dup
@@ -3525,31 +4554,31 @@ execute_rotation:
     bury 4
 
 execute_rotation_after_if_else@3:
-    // smart_contracts/voi_usdc_bridge.py:538
+    // smart_contracts/voi_usdc_bridge.py:677
     // assert mbr_payment.amount >= required_mbr, "insufficient rotation MBR"
     uncover 2
     gtxns Amount
     dig 3
     >=
     assert // insufficient rotation MBR
-    // smart_contracts/voi_usdc_bridge.py:539
+    // smart_contracts/voi_usdc_bridge.py:678
     // self.guardians.value = new_keys
-    bytec 14 // 0x47
+    bytec 15 // 0x47
     box_del
     pop
-    bytec 14 // 0x47
+    bytec 15 // 0x47
     uncover 2
     box_put
-    // smart_contracts/voi_usdc_bridge.py:540
+    // smart_contracts/voi_usdc_bridge.py:679
     // self.threshold = self.pending_threshold
     intc_0 // 0
     bytec 23 // "pending_threshold"
     app_global_get_ex
     assert // check self.pending_threshold exists
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:541
+    // smart_contracts/voi_usdc_bridge.py:680
     // self.guardian_count = self.pending_count
     intc_0 // 0
     bytec 24 // "pending_count"
@@ -3558,7 +4587,7 @@ execute_rotation_after_if_else@3:
     bytec_2 // "guardian_count"
     dig 1
     app_global_put
-    // smart_contracts/common.py:347
+    // smart_contracts/common.py:502
     // return (count * 2 + 2) // 3
     intc_2 // 2
     *
@@ -3566,106 +4595,106 @@ execute_rotation_after_if_else@3:
     +
     pushint 3
     /
-    // smart_contracts/voi_usdc_bridge.py:542
+    // smart_contracts/voi_usdc_bridge.py:681
     // self.unpause_threshold = ceil_two_thirds(self.guardian_count)
-    bytec 13 // "unpause_threshold"
+    bytec 14 // "unpause_threshold"
     dig 1
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:543
+    // smart_contracts/voi_usdc_bridge.py:682
     // if self.unpause_threshold < self.threshold:
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
     <
     bz execute_rotation_after_if_else@5
-    // smart_contracts/voi_usdc_bridge.py:544
+    // smart_contracts/voi_usdc_bridge.py:683
     // self.unpause_threshold = self.threshold
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    bytec 13 // "unpause_threshold"
+    bytec 14 // "unpause_threshold"
     swap
     app_global_put
 
 execute_rotation_after_if_else@5:
-    // smart_contracts/voi_usdc_bridge.py:545
+    // smart_contracts/voi_usdc_bridge.py:684
     // del self.pending_guardians.value
-    bytec 15 // 0x50
+    bytec 16 // 0x50
     box_del
     pop
-    // smart_contracts/voi_usdc_bridge.py:546
+    // smart_contracts/voi_usdc_bridge.py:685
     // self.pending_ready_round = UInt64(0)
     bytec 7 // "pending_ready_round"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:547
+    // smart_contracts/voi_usdc_bridge.py:686
     // self.pending_threshold = UInt64(0)
     bytec 23 // "pending_threshold"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:548
+    // smart_contracts/voi_usdc_bridge.py:687
     // self.pending_count = UInt64(0)
     bytec 24 // "pending_count"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:549
+    // smart_contracts/voi_usdc_bridge.py:688
     // self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
     intc_0 // 0
     bytec 8 // "rotation_nonce"
     app_global_get_ex
     assert // check self.rotation_nonce exists
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    // smart_contracts/voi_usdc_bridge.py:549
+    // smart_contracts/voi_usdc_bridge.py:688
     // self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
     intc_1 // 1
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:549
+    // smart_contracts/voi_usdc_bridge.py:688
     // self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
     bytec 8 // "rotation_nonce"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:550
+    // smart_contracts/voi_usdc_bridge.py:689
     // self.guardian_epoch = checked_add(self.guardian_epoch, UInt64(1))
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    // smart_contracts/voi_usdc_bridge.py:550
+    // smart_contracts/voi_usdc_bridge.py:689
     // self.guardian_epoch = checked_add(self.guardian_epoch, UInt64(1))
     intc_1 // 1
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:550
+    // smart_contracts/voi_usdc_bridge.py:689
     // self.guardian_epoch = checked_add(self.guardian_epoch, UInt64(1))
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:551
+    // smart_contracts/voi_usdc_bridge.py:690
     // self._assert_guardians_accepted(acceptances)
     callsub _assert_guardians_accepted
-    // smart_contracts/voi_usdc_bridge.py:518
+    // smart_contracts/voi_usdc_bridge.py:657
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -3673,7 +4702,7 @@ execute_rotation_after_if_else@5:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.cancel_rotation[routing]() -> void:
 cancel_rotation:
-    // smart_contracts/voi_usdc_bridge.py:553
+    // smart_contracts/voi_usdc_bridge.py:692
     // @arc4.abimethod
     txna ApplicationArgs 1
     dup
@@ -3697,15 +4726,15 @@ cancel_rotation:
     ==
     assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
     extract 2 0
-    // smart_contracts/voi_usdc_bridge.py:555
+    // smart_contracts/voi_usdc_bridge.py:694
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:556
+    // smart_contracts/voi_usdc_bridge.py:695
     // ensure_budget(20_000)
     intc 4 // 20000
     intc_0 // 0
     callsub ensure_budget
-    // smart_contracts/voi_usdc_bridge.py:557
+    // smart_contracts/voi_usdc_bridge.py:696
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -3714,7 +4743,7 @@ cancel_rotation:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:558
+    // smart_contracts/voi_usdc_bridge.py:697
     // assert self.pending_ready_round > 0, "no pending rotation"
     intc_0 // 0
     bytec 7 // "pending_ready_round"
@@ -3722,42 +4751,42 @@ cancel_rotation:
     assert // check self.pending_ready_round exists
     dup
     assert // no pending rotation
-    // smart_contracts/voi_usdc_bridge.py:561
+    // smart_contracts/voi_usdc_bridge.py:700
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:562
+    // smart_contracts/voi_usdc_bridge.py:701
     // op.itob(self.rotation_nonce)
     intc_0 // 0
     bytec 8 // "rotation_nonce"
     app_global_get_ex
     assert // check self.rotation_nonce exists
     itob
-    // smart_contracts/voi_usdc_bridge.py:563
+    // smart_contracts/voi_usdc_bridge.py:702
     // + op.itob(self.pending_ready_round)
     uncover 2
     itob
-    // smart_contracts/voi_usdc_bridge.py:562-563
+    // smart_contracts/voi_usdc_bridge.py:701-702
     // op.itob(self.rotation_nonce)
     // + op.itob(self.pending_ready_round)
     concat
-    // smart_contracts/voi_usdc_bridge.py:564
+    // smart_contracts/voi_usdc_bridge.py:703
     // + op.sha512_256(self.pending_guardians.value),
-    bytec 15 // 0x50
+    bytec 16 // 0x50
     box_get
     assert // check self.pending_guardians exists
     sha512_256
-    // smart_contracts/voi_usdc_bridge.py:562-564
+    // smart_contracts/voi_usdc_bridge.py:701-703
     // op.itob(self.rotation_nonce)
     // + op.itob(self.pending_ready_round)
     // + op.sha512_256(self.pending_guardians.value),
     concat
-    // smart_contracts/voi_usdc_bridge.py:560
+    // smart_contracts/voi_usdc_bridge.py:699
     // UInt64(MSG_CANCEL_ROTATE),
     pushint 4
-    // smart_contracts/voi_usdc_bridge.py:559-565
+    // smart_contracts/voi_usdc_bridge.py:698-704
     // digest = admin_digest(
     //     UInt64(MSG_CANCEL_ROTATE),
     //     self.guardian_epoch,
@@ -3767,19 +4796,19 @@ cancel_rotation:
     // )
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:570
+    // smart_contracts/voi_usdc_bridge.py:709
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:571
+    // smart_contracts/voi_usdc_bridge.py:710
     // self.threshold,
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    // smart_contracts/voi_usdc_bridge.py:566-572
+    // smart_contracts/voi_usdc_bridge.py:705-711
     // verify_m_of_n(
     //     digest,
     //     guardian_indices,
@@ -3790,53 +4819,53 @@ cancel_rotation:
     uncover 2
     cover 4
     callsub verify_m_of_n
-    // smart_contracts/voi_usdc_bridge.py:573
+    // smart_contracts/voi_usdc_bridge.py:712
     // del self.pending_guardians.value
-    bytec 15 // 0x50
+    bytec 16 // 0x50
     box_del
     pop
-    // smart_contracts/voi_usdc_bridge.py:574
+    // smart_contracts/voi_usdc_bridge.py:713
     // self.pending_ready_round = UInt64(0)
     bytec 7 // "pending_ready_round"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:575
+    // smart_contracts/voi_usdc_bridge.py:714
     // self.pending_threshold = UInt64(0)
     bytec 23 // "pending_threshold"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:576
+    // smart_contracts/voi_usdc_bridge.py:715
     // self.pending_count = UInt64(0)
     bytec 24 // "pending_count"
     intc_0 // 0
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:577
+    // smart_contracts/voi_usdc_bridge.py:716
     // self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
     intc_0 // 0
     bytec 8 // "rotation_nonce"
     app_global_get_ex
     assert // check self.rotation_nonce exists
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     dup
-    // smart_contracts/voi_usdc_bridge.py:577
+    // smart_contracts/voi_usdc_bridge.py:716
     // self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
     intc_1 // 1
-    // smart_contracts/common.py:115
+    // smart_contracts/common.py:135
     // result = a + b
     +
-    // smart_contracts/common.py:116
+    // smart_contracts/common.py:136
     // assert result >= a, "uint64 overflow"
     dup
     uncover 2
     >=
     assert // uint64 overflow
-    // smart_contracts/voi_usdc_bridge.py:577
+    // smart_contracts/voi_usdc_bridge.py:716
     // self.rotation_nonce = checked_add(self.rotation_nonce, UInt64(1))
     bytec 8 // "rotation_nonce"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:553
+    // smart_contracts/voi_usdc_bridge.py:692
     // @arc4.abimethod
     intc_1 // 1
     return
@@ -3844,13 +4873,13 @@ cancel_rotation:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_total_minted[routing]() -> void:
 get_total_minted:
-    // smart_contracts/voi_usdc_bridge.py:581
+    // smart_contracts/voi_usdc_bridge.py:720
     // return self.total_minted
     intc_0 // 0
     bytec 6 // "total_minted"
     app_global_get_ex
     assert // check self.total_minted exists
-    // smart_contracts/voi_usdc_bridge.py:579
+    // smart_contracts/voi_usdc_bridge.py:718
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3863,13 +4892,13 @@ get_total_minted:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_outbound_nonce[routing]() -> void:
 get_outbound_nonce:
-    // smart_contracts/voi_usdc_bridge.py:585
+    // smart_contracts/voi_usdc_bridge.py:724
     // return self.outbound_nonce
     intc_0 // 0
     bytec 27 // "outbound_nonce"
     app_global_get_ex
     assert // check self.outbound_nonce exists
-    // smart_contracts/voi_usdc_bridge.py:583
+    // smart_contracts/voi_usdc_bridge.py:722
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3882,13 +4911,13 @@ get_outbound_nonce:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_bridged_asset_id[routing]() -> void:
 get_bridged_asset_id:
-    // smart_contracts/voi_usdc_bridge.py:589
+    // smart_contracts/voi_usdc_bridge.py:728
     // return self.bridged_asset_id
     intc_0 // 0
-    bytec 11 // "bridged_asset_id"
+    bytec 12 // "bridged_asset_id"
     app_global_get_ex
     assert // check self.bridged_asset_id exists
-    // smart_contracts/voi_usdc_bridge.py:587
+    // smart_contracts/voi_usdc_bridge.py:726
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3901,13 +4930,13 @@ get_bridged_asset_id:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_paused[routing]() -> void:
 get_paused:
-    // smart_contracts/voi_usdc_bridge.py:593
+    // smart_contracts/voi_usdc_bridge.py:732
     // return self.paused
     intc_0 // 0
     bytec 9 // "paused"
     app_global_get_ex
     assert // check self.paused exists
-    // smart_contracts/voi_usdc_bridge.py:591
+    // smart_contracts/voi_usdc_bridge.py:730
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3920,13 +4949,13 @@ get_paused:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_peer_app_id[routing]() -> void:
 get_peer_app_id:
-    // smart_contracts/voi_usdc_bridge.py:597
+    // smart_contracts/voi_usdc_bridge.py:736
     // return self.peer_app_id
     intc_0 // 0
-    bytec 12 // "peer_app_id"
+    bytec 13 // "peer_app_id"
     app_global_get_ex
     assert // check self.peer_app_id exists
-    // smart_contracts/voi_usdc_bridge.py:595
+    // smart_contracts/voi_usdc_bridge.py:734
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3939,13 +4968,13 @@ get_peer_app_id:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_per_tx_cap[routing]() -> void:
 get_per_tx_cap:
-    // smart_contracts/voi_usdc_bridge.py:601
+    // smart_contracts/voi_usdc_bridge.py:740
     // return self.per_tx_cap
     intc_0 // 0
-    bytec 17 // "per_tx_cap"
+    bytec 18 // "per_tx_cap"
     app_global_get_ex
     assert // check self.per_tx_cap exists
-    // smart_contracts/voi_usdc_bridge.py:599
+    // smart_contracts/voi_usdc_bridge.py:738
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3958,13 +4987,13 @@ get_per_tx_cap:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_epoch_cap[routing]() -> void:
 get_epoch_cap:
-    // smart_contracts/voi_usdc_bridge.py:605
+    // smart_contracts/voi_usdc_bridge.py:744
     // return self.epoch_cap
     intc_0 // 0
-    bytec 21 // "epoch_cap"
+    bytec 22 // "epoch_cap"
     app_global_get_ex
     assert // check self.epoch_cap exists
-    // smart_contracts/voi_usdc_bridge.py:603
+    // smart_contracts/voi_usdc_bridge.py:742
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3975,15 +5004,122 @@ get_epoch_cap:
     return
 
 
+// smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_wallet_hourly_cap[routing]() -> void:
+get_wallet_hourly_cap:
+    // smart_contracts/voi_usdc_bridge.py:748
+    // return self.wallet_hourly_cap
+    intc_0 // 0
+    bytec 19 // "wallet_hourly_cap"
+    app_global_get_ex
+    assert // check self.wallet_hourly_cap exists
+    // smart_contracts/voi_usdc_bridge.py:746
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_epoch_length[routing]() -> void:
+get_epoch_length:
+    // smart_contracts/voi_usdc_bridge.py:752
+    // return self.epoch_length
+    intc_0 // 0
+    bytec 10 // "epoch_length"
+    app_global_get_ex
+    assert // check self.epoch_length exists
+    // smart_contracts/voi_usdc_bridge.py:750
+    // @arc4.abimethod(readonly=True)
+    itob
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.voi_usdc_bridge.VoiUsdcBridge.is_wallet_flagged[routing]() -> void:
+is_wallet_flagged:
+    // smart_contracts/voi_usdc_bridge.py:754
+    // @arc4.abimethod(readonly=True)
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    // smart_contracts/voi_usdc_bridge.py:756
+    // flagged, _ts, _reason = wallet_flag_record(wallet)
+    callsub wallet_flag_record
+    popn 2
+    // smart_contracts/voi_usdc_bridge.py:754
+    // @arc4.abimethod(readonly=True)
+    pushbytes 0x00
+    intc_0 // 0
+    uncover 2
+    setbit
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
+// smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_wallet_flag[routing]() -> void:
+get_wallet_flag:
+    // smart_contracts/voi_usdc_bridge.py:759
+    // @arc4.abimethod(readonly=True)
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_3 // 32
+    ==
+    assert // invalid number of bytes for arc4.static_array<arc4.uint8, 32>
+    // smart_contracts/voi_usdc_bridge.py:761
+    // return wallet_flag_record(wallet)
+    callsub wallet_flag_record
+    // smart_contracts/voi_usdc_bridge.py:759
+    // @arc4.abimethod(readonly=True)
+    pushbytes 0x00
+    intc_0 // 0
+    uncover 4
+    setbit
+    uncover 2
+    itob
+    concat
+    dig 1
+    len
+    itob
+    extract 6 2
+    uncover 2
+    concat
+    swap
+    pushbytes 0x000b
+    concat
+    swap
+    concat
+    bytec_0 // 0x151f7c75
+    swap
+    concat
+    log
+    intc_1 // 1
+    return
+
+
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_threshold[routing]() -> void:
 get_threshold:
-    // smart_contracts/voi_usdc_bridge.py:609
+    // smart_contracts/voi_usdc_bridge.py:765
     // return self.threshold
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
-    // smart_contracts/voi_usdc_bridge.py:607
+    // smart_contracts/voi_usdc_bridge.py:763
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -3996,13 +5132,13 @@ get_threshold:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_guardian_count[routing]() -> void:
 get_guardian_count:
-    // smart_contracts/voi_usdc_bridge.py:613
+    // smart_contracts/voi_usdc_bridge.py:769
     // return self.guardian_count
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:611
+    // smart_contracts/voi_usdc_bridge.py:767
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -4015,13 +5151,13 @@ get_guardian_count:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_bootstrapped[routing]() -> void:
 get_bootstrapped:
-    // smart_contracts/voi_usdc_bridge.py:617
+    // smart_contracts/voi_usdc_bridge.py:773
     // return self.bootstrapped
     intc_0 // 0
     bytec_1 // "bootstrapped"
     app_global_get_ex
     assert // check self.bootstrapped exists
-    // smart_contracts/voi_usdc_bridge.py:615
+    // smart_contracts/voi_usdc_bridge.py:771
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -4034,13 +5170,13 @@ get_bootstrapped:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_rotation_nonce[routing]() -> void:
 get_rotation_nonce:
-    // smart_contracts/voi_usdc_bridge.py:621
+    // smart_contracts/voi_usdc_bridge.py:777
     // return self.rotation_nonce
     intc_0 // 0
     bytec 8 // "rotation_nonce"
     app_global_get_ex
     assert // check self.rotation_nonce exists
-    // smart_contracts/voi_usdc_bridge.py:619
+    // smart_contracts/voi_usdc_bridge.py:775
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -4053,13 +5189,13 @@ get_rotation_nonce:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_guardian_epoch[routing]() -> void:
 get_guardian_epoch:
-    // smart_contracts/voi_usdc_bridge.py:625
+    // smart_contracts/voi_usdc_bridge.py:781
     // return self.guardian_epoch
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:623
+    // smart_contracts/voi_usdc_bridge.py:779
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -4072,13 +5208,13 @@ get_guardian_epoch:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_transfer_ttl[routing]() -> void:
 get_transfer_ttl:
-    // smart_contracts/voi_usdc_bridge.py:629
+    // smart_contracts/voi_usdc_bridge.py:785
     // return self.transfer_ttl
     intc_0 // 0
-    bytec 29 // "transfer_ttl"
+    bytec 30 // "transfer_ttl"
     app_global_get_ex
     assert // check self.transfer_ttl exists
-    // smart_contracts/voi_usdc_bridge.py:627
+    // smart_contracts/voi_usdc_bridge.py:783
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -4091,13 +5227,13 @@ get_transfer_ttl:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge.get_admin_nonce[routing]() -> void:
 get_admin_nonce:
-    // smart_contracts/voi_usdc_bridge.py:633
+    // smart_contracts/voi_usdc_bridge.py:789
     // return self.admin_nonce
     intc_0 // 0
-    bytec 5 // "admin_nonce"
+    bytec_3 // "admin_nonce"
     app_global_get_ex
     assert // check self.admin_nonce exists
-    // smart_contracts/voi_usdc_bridge.py:631
+    // smart_contracts/voi_usdc_bridge.py:787
     // @arc4.abimethod(readonly=True)
     itob
     bytec_0 // 0x151f7c75
@@ -4110,7 +5246,7 @@ get_admin_nonce:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge._queue_rotation(mbr_payment: uint64, new_guardian_keys: bytes, new_threshold: uint64, delay: uint64) -> void:
 _queue_rotation:
-    // smart_contracts/voi_usdc_bridge.py:635-642
+    // smart_contracts/voi_usdc_bridge.py:791-798
     // @subroutine
     // def _queue_rotation(
     //     self,
@@ -4120,10 +5256,10 @@ _queue_rotation:
     //     delay: UInt64,
     // ) -> None:
     proto 4 0
-    // smart_contracts/voi_usdc_bridge.py:643
+    // smart_contracts/voi_usdc_bridge.py:799
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:644
+    // smart_contracts/voi_usdc_bridge.py:800
     // assert self.bootstrapped == 1, "not bootstrapped"
     intc_0 // 0
     bytec_1 // "bootstrapped"
@@ -4132,7 +5268,7 @@ _queue_rotation:
     intc_1 // 1
     ==
     assert // not bootstrapped
-    // smart_contracts/voi_usdc_bridge.py:645
+    // smart_contracts/voi_usdc_bridge.py:801
     // assert self.pending_ready_round == 0, "rotation already pending"
     intc_0 // 0
     bytec 7 // "pending_ready_round"
@@ -4140,55 +5276,55 @@ _queue_rotation:
     assert // check self.pending_ready_round exists
     !
     assert // rotation already pending
-    // smart_contracts/voi_usdc_bridge.py:646
+    // smart_contracts/voi_usdc_bridge.py:802
     // assert Global.group_size == 2, "rotation propose group size must be 2"
     global GroupSize
     intc_2 // 2
     ==
     assert // rotation propose group size must be 2
-    // smart_contracts/voi_usdc_bridge.py:647
+    // smart_contracts/voi_usdc_bridge.py:803
     // assert Txn.group_index == 1, "rotation propose must be second"
     txn GroupIndex
     intc_1 // 1
     ==
     assert // rotation propose must be second
-    // smart_contracts/voi_usdc_bridge.py:648
+    // smart_contracts/voi_usdc_bridge.py:804
     // assert_safe_payment(mbr_payment)
     frame_dig -4
     callsub assert_safe_payment
-    // smart_contracts/voi_usdc_bridge.py:649
+    // smart_contracts/voi_usdc_bridge.py:805
     // assert mbr_payment.sender == Txn.sender, "mbr sender"
     frame_dig -4
     gtxns Sender
     txn Sender
     ==
     assert // mbr sender
-    // smart_contracts/voi_usdc_bridge.py:650
+    // smart_contracts/voi_usdc_bridge.py:806
     // assert mbr_payment.receiver == Global.current_application_address, "mbr receiver"
     frame_dig -4
     gtxns Receiver
     global CurrentApplicationAddress
     ==
     assert // mbr receiver
-    // smart_contracts/voi_usdc_bridge.py:651
+    // smart_contracts/voi_usdc_bridge.py:807
     // required_mbr = box_mbr(UInt64(1), new_guardian_keys.length)
     frame_dig -3
     len
     intc_1 // 1
-    // smart_contracts/common.py:128
+    // smart_contracts/common.py:148
     // return BOX_BASE_MBR + BOX_BYTE_MBR * (name_len + value_len)
     +
     intc 5 // 400
     *
     intc 6 // 2500
     +
-    // smart_contracts/voi_usdc_bridge.py:652
+    // smart_contracts/voi_usdc_bridge.py:808
     // assert mbr_payment.amount >= required_mbr, "insufficient rotation propose MBR"
     frame_dig -4
     gtxns Amount
     <=
     assert // insufficient rotation propose MBR
-    // smart_contracts/voi_usdc_bridge.py:653
+    // smart_contracts/voi_usdc_bridge.py:809
     // self.pending_count = validate_guardian_set(new_guardian_keys, new_threshold)
     frame_dig -3
     frame_dig -2
@@ -4196,20 +5332,20 @@ _queue_rotation:
     bytec 24 // "pending_count"
     swap
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:654
+    // smart_contracts/voi_usdc_bridge.py:810
     // self.pending_guardians.value = new_guardian_keys
-    bytec 15 // 0x50
+    bytec 16 // 0x50
     box_del
     pop
-    bytec 15 // 0x50
+    bytec 16 // 0x50
     frame_dig -3
     box_put
-    // smart_contracts/voi_usdc_bridge.py:655
+    // smart_contracts/voi_usdc_bridge.py:811
     // self.pending_threshold = new_threshold
     bytec 23 // "pending_threshold"
     frame_dig -2
     app_global_put
-    // smart_contracts/voi_usdc_bridge.py:656
+    // smart_contracts/voi_usdc_bridge.py:812
     // self.pending_ready_round = Global.round + delay
     global Round
     frame_dig -1
@@ -4222,11 +5358,11 @@ _queue_rotation:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge._assert_guardians_accepted(acceptances: bytes) -> void:
 _assert_guardians_accepted:
-    // smart_contracts/voi_usdc_bridge.py:658-659
+    // smart_contracts/voi_usdc_bridge.py:814-815
     // @subroutine
     // def _assert_guardians_accepted(self, acceptances: Bytes) -> None:
     proto 1 0
-    // smart_contracts/voi_usdc_bridge.py:665
+    // smart_contracts/voi_usdc_bridge.py:821
     // indices = op.extract(Bytes(b"\x00\x01\x02\x03\x04\x05\x06"), 0, self.guardian_count)
     intc_0 // 0
     bytec_2 // "guardian_count"
@@ -4236,33 +5372,33 @@ _assert_guardians_accepted:
     intc_0 // 0
     uncover 2
     extract3
-    // smart_contracts/voi_usdc_bridge.py:669
+    // smart_contracts/voi_usdc_bridge.py:825
     // self.guardian_epoch,
     intc_0 // 0
-    bytec 4 // "guardian_epoch"
+    bytec 5 // "guardian_epoch"
     app_global_get_ex
     assert // check self.guardian_epoch exists
-    // smart_contracts/voi_usdc_bridge.py:670
+    // smart_contracts/voi_usdc_bridge.py:826
     // op.itob(self.rotation_nonce) + self.guardians.value + op.itob(self.threshold),
     intc_0 // 0
     bytec 8 // "rotation_nonce"
     app_global_get_ex
     assert // check self.rotation_nonce exists
     itob
-    bytec 14 // 0x47
+    bytec 15 // 0x47
     box_get
     assert // check self.guardians exists
     concat
     intc_0 // 0
-    bytec_3 // "threshold"
+    bytec 4 // "threshold"
     app_global_get_ex
     assert // check self.threshold exists
     itob
     concat
-    // smart_contracts/voi_usdc_bridge.py:668
+    // smart_contracts/voi_usdc_bridge.py:824
     // UInt64(MSG_ACCEPT_GUARDIANS),
     pushint 8
-    // smart_contracts/voi_usdc_bridge.py:667-671
+    // smart_contracts/voi_usdc_bridge.py:823-827
     // admin_digest(
     //     UInt64(MSG_ACCEPT_GUARDIANS),
     //     self.guardian_epoch,
@@ -4270,13 +5406,13 @@ _assert_guardians_accepted:
     // ),
     cover 2
     callsub admin_digest
-    // smart_contracts/voi_usdc_bridge.py:674
+    // smart_contracts/voi_usdc_bridge.py:830
     // self.guardian_count,
     intc_0 // 0
     bytec_2 // "guardian_count"
     app_global_get_ex
     assert // check self.guardian_count exists
-    // smart_contracts/voi_usdc_bridge.py:666-676
+    // smart_contracts/voi_usdc_bridge.py:822-832
     // verify_m_of_n(
     //     admin_digest(
     //         UInt64(MSG_ACCEPT_GUARDIANS),
@@ -4299,16 +5435,16 @@ _assert_guardians_accepted:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge._admin_preamble() -> void:
 _admin_preamble:
-    // smart_contracts/voi_usdc_bridge.py:680
+    // smart_contracts/voi_usdc_bridge.py:836
     // assert_safe_app_call()
     callsub assert_safe_app_call
-    // smart_contracts/voi_usdc_bridge.py:681
+    // smart_contracts/voi_usdc_bridge.py:837
     // assert_local_genesis(self.local_genesis)
     intc_0 // 0
     bytec 26 // "local_genesis"
     app_global_get_ex
     assert // check self.local_genesis exists
-    // smart_contracts/common.py:90
+    // smart_contracts/common.py:110
     // assert Global.genesis_hash == expected, "wrong local genesis hash"
     global GenesisHash
     ==
@@ -4318,10 +5454,10 @@ _admin_preamble:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge._live_preamble() -> void:
 _live_preamble:
-    // smart_contracts/voi_usdc_bridge.py:685
+    // smart_contracts/voi_usdc_bridge.py:841
     // self._admin_preamble()
     callsub _admin_preamble
-    // smart_contracts/voi_usdc_bridge.py:686
+    // smart_contracts/voi_usdc_bridge.py:842
     // assert self.paused == 0, "bridge paused"
     intc_0 // 0
     bytec 9 // "paused"
@@ -4334,37 +5470,37 @@ _live_preamble:
 
 // smart_contracts.voi_usdc_bridge.VoiUsdcBridge._assert_reserve() -> void:
 _assert_reserve:
-    // smart_contracts/voi_usdc_bridge.py:690-693
+    // smart_contracts/voi_usdc_bridge.py:846-849
     // # Unsolicited bUSDC transfers to the application address reduce
     // # circulating supply without changing total_minted. Solvency is
     // # circulating <= total_minted, which cannot be griefed by donations.
     // asset = Asset(self.bridged_asset_id)
     intc_0 // 0
-    bytec 11 // "bridged_asset_id"
+    bytec 12 // "bridged_asset_id"
     app_global_get_ex
     assert // check self.bridged_asset_id exists
-    // smart_contracts/voi_usdc_bridge.py:694
+    // smart_contracts/voi_usdc_bridge.py:850
     // reserve = asset.balance(Global.current_application_address)
     global CurrentApplicationAddress
     dig 1
     asset_holding_get AssetBalance
     assert // account opted into asset
-    // smart_contracts/voi_usdc_bridge.py:695
+    // smart_contracts/voi_usdc_bridge.py:851
     // circulating = checked_sub(asset.total, reserve)
     swap
     asset_params_get AssetTotal
     assert // asset exists
-    // smart_contracts/common.py:122
+    // smart_contracts/common.py:142
     // assert a >= b, "uint64 underflow"
     dup
     dig 2
     >=
     assert // uint64 underflow
-    // smart_contracts/common.py:123
+    // smart_contracts/common.py:143
     // return a - b
     swap
     -
-    // smart_contracts/voi_usdc_bridge.py:696
+    // smart_contracts/voi_usdc_bridge.py:852
     // assert circulating <= self.total_minted, "bridged supply exceeds minted"
     intc_0 // 0
     bytec 6 // "total_minted"

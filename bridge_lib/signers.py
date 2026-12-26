@@ -58,6 +58,9 @@ class Pkcs11Signer:
             return bytes(self._private.sign(message, mechanism=self._mechanism))
 
 
+INSECURE_LOCAL_ENV = "MONSTERBRIDGE_ALLOW_INSECURE_LOCAL_SIGNER"
+
+
 def load_signer(config: dict) -> Signer:
     kind = config["type"]
     if kind == "pkcs11":
@@ -65,5 +68,10 @@ def load_signer(config: dict) -> Signer:
             config["module"], config["token_label"], config["key_label"], os.environ[config["pin_env"]]
         )
     if kind == "insecure-local":
+        if os.environ.get(INSECURE_LOCAL_ENV) != "1":
+            raise RuntimeError(
+                "insecure-local signer is disabled; set "
+                f"{INSECURE_LOCAL_ENV}=1 only for tests and local development"
+            )
         return LocalSigner(SigningKey(bytes.fromhex(os.environ[config["seed_env"]])))
     raise ValueError(f"unknown signer type: {kind}")
