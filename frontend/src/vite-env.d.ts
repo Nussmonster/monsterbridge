@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_TESTNET_VOI_APP_ID?: string
   readonly VITE_MAINNET_VAULT_APP_ID?: string
   readonly VITE_MAINNET_VOI_APP_ID?: string
+  readonly VITE_MAINNET_BUSDC_ASSET_ID?: string
+  readonly VITE_TESTNET_BUSDC_ASSET_ID?: string
   readonly VITE_LOCALNET_VAULT_APP_ID?: string
   readonly VITE_LOCALNET_VOI_APP_ID?: string
   readonly VITE_LOCALNET_ALGORAND_ALGOD?: string

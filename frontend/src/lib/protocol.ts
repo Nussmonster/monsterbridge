@@ -46,4 +46,14 @@ export const DEFAULT_APP_FEE = 2_000
 export const ALGORAND_MAINNET_USDC = 31566704n
 export const ALGORAND_TESTNET_USDC = 10458941n
 
+/** Live Algorand Mainnet <-> Voi Mainnet deployment. Env vars can override these. */
+export const MAINNET_VAULT_APP_ID = 3824356928n
+export const MAINNET_VOI_APP_ID = 51453010n
+export const MAINNET_BUSDC_ASSET_ID = 51453042n
+/**
+ * Non-zero funded account used only as the sender of unsigned readonly simulate calls.
+ * The zero address is omitted from encoded transactions, and unfunded senders fail fee checks.
+ */
+export const READONLY_SIMULATE_SENDER = 'CKGCOSFYFMP7SBTKDAOPDUKVNOSC34WI5A5U5ADCTFDKSFLDYZTE2TTYHY'
+
 export const ZERO_ADDRESS = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ'

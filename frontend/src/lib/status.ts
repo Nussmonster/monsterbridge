@@ -9,7 +9,7 @@ import {
   type Arc56Spec,
 } from './arc56'
 import { flagBoxRef } from './boxes'
-import { ZERO_ADDRESS } from './protocol'
+import { READONLY_SIMULATE_SENDER } from './protocol'
 
 export type ContractStatus = {
   appId: number
@@ -21,7 +21,15 @@ export type ContractStatus = {
   error?: string
 }
 
-const simulateSigner: algosdk.TransactionSigner = async () => []
+const simulateSigner = algosdk.makeEmptyTransactionSigner()
+
+function readonlySimulateRequest(): algosdk.modelsv2.SimulateRequest {
+  return new algosdk.modelsv2.SimulateRequest({
+    txnGroups: [],
+    allowEmptySignatures: true,
+    allowUnnamedResources: true,
+  })
+}
 
 function decodeGetterValue(value: unknown): bigint {
   if (typeof value === 'boolean') return value ? 1n : 0n
@@ -36,6 +44,8 @@ export function listNoArgReadonlyGetters(spec: Arc56Spec) {
   )
 }
 
+const MAX_SIMULATE_GROUP = 16
+
 export async function readReadonlyGetters(
   client: algosdk.Algodv2,
   spec: Arc56Spec,
@@ -45,26 +55,30 @@ export async function readReadonlyGetters(
   const getters = listNoArgReadonlyGetters(spec)
   const values: Record<string, bigint> = {}
 
-  for (const getter of getters) {
-    const method = getAbiMethod(spec, getter.name)
+  for (let offset = 0; offset < getters.length; offset += MAX_SIMULATE_GROUP) {
+    const chunk = getters.slice(offset, offset + MAX_SIMULATE_GROUP)
     const atc = new algosdk.AtomicTransactionComposer()
-    atc.addMethodCall({
-      appID: appId,
-      method,
-      sender: ZERO_ADDRESS,
-      signer: simulateSigner,
-      suggestedParams: params,
-    })
-    const simulated = await atc.simulate(client)
+    for (const getter of chunk) {
+      atc.addMethodCall({
+        appID: appId,
+        method: getAbiMethod(spec, getter.name),
+        sender: READONLY_SIMULATE_SENDER,
+        signer: simulateSigner,
+        suggestedParams: params,
+      })
+    }
+    const simulated = await atc.simulate(client, readonlySimulateRequest())
     const group = simulated.simulateResponse.txnGroups[0]
     if (group?.failureMessage) {
-      throw new Error(`${spec.name}.${getter.name} simulate failed: ${group.failureMessage}`)
+      throw new Error(`${spec.name} readonly simulate failed: ${group.failureMessage}`)
     }
-    const decoded = simulated.methodResults[0]?.returnValue
-    if (decoded === undefined) {
-      throw new Error(`${spec.name}.${getter.name} returned no ABI value`)
-    }
-    values[getter.name] = decodeGetterValue(decoded)
+    chunk.forEach((getter, index) => {
+      const decoded = simulated.methodResults[index]?.returnValue
+      if (decoded === undefined) {
+        throw new Error(`${spec.name}.${getter.name} returned no ABI value`)
+      }
+      values[getter.name] = decodeGetterValue(decoded)
+    })
   }
   return values
 }
@@ -86,13 +100,13 @@ export async function readIsWalletFlagged(
     appID: appId,
     method,
     methodArgs: [wallet],
-    sender: ZERO_ADDRESS,
+    sender: READONLY_SIMULATE_SENDER,
     signer: simulateSigner,
     suggestedParams: params,
     boxes: [flagBoxRef(appId, wallet)],
     appAccounts: [wallet],
   })
-  const simulated = await atc.simulate(client)
+  const simulated = await atc.simulate(client, readonlySimulateRequest())
   const group = simulated.simulateResponse.txnGroups[0]
   if (group?.failureMessage) {
     throw new Error(`${spec.name}.is_wallet_flagged simulate failed: ${group.failureMessage}`)
@@ -155,7 +169,9 @@ export async function readContractStatus(
     } catch (getterError) {
       getters = gettersFromGlobals(spec, globals)
       getterSource = 'global-state'
-      error = getterError instanceof Error ? getterError.message : String(getterError)
+      if (Object.keys(getters).length === 0) {
+        error = getterError instanceof Error ? getterError.message : String(getterError)
+      }
     }
     let walletFlagged: boolean | null = null
     if (wallet) {
@@ -188,10 +204,10 @@ export async function readBridgeStatus(args: {
   voiAppId: number | null
   wallet?: string | null
 }): Promise<{ vault: ContractStatus | null; voi: ContractStatus | null }> {
-  const vault = args.vaultAppId
-    ? await readContractStatus(args.algorand, vaultSpec, args.vaultAppId, args.wallet)
-    : null
-  const voi = args.voiAppId ? await readContractStatus(args.voi, voiSpec, args.voiAppId, args.wallet) : null
+  const [vault, voi] = await Promise.all([
+    args.vaultAppId ? readContractStatus(args.algorand, vaultSpec, args.vaultAppId, args.wallet) : Promise.resolve(null),
+    args.voiAppId ? readContractStatus(args.voi, voiSpec, args.voiAppId, args.wallet) : Promise.resolve(null),
+  ])
   return { vault, voi }
 }
 
