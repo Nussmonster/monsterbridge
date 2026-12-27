@@ -1,4 +1,10 @@
-import { ALGORAND_MAINNET_USDC, ALGORAND_TESTNET_USDC } from './protocol'
+import {
+  ALGORAND_MAINNET_USDC,
+  ALGORAND_TESTNET_USDC,
+  MAINNET_BUSDC_ASSET_ID,
+  MAINNET_VAULT_APP_ID,
+  MAINNET_VOI_APP_ID,
+} from './protocol'
 import { defaultLocalRpc, type ChainId, type EnvironmentId, type RpcEndpoint } from './networks'
 
 export type AppConfig = {
@@ -14,25 +20,40 @@ export type AppConfig = {
 const STORAGE_KEY = 'monsterbridge.config.v1'
 
 function envDefaultEnvironment(): EnvironmentId {
-  const value = (import.meta.env.VITE_DEFAULT_ENV || 'testnet').toLowerCase()
+  const value = (import.meta.env.VITE_DEFAULT_ENV || 'mainnet').toLowerCase()
   if (value === 'mainnet' || value === 'localnet' || value === 'testnet') return value
-  return 'testnet'
+  return 'mainnet'
+}
+
+function envOrFallback(value: string | undefined, fallback: string): string {
+  const trimmed = (value || '').trim()
+  return trimmed || fallback
 }
 
 function envAppId(environment: EnvironmentId, chain: 'vault' | 'voi'): string {
-  const key =
-    environment === 'mainnet'
-      ? chain === 'vault'
-        ? import.meta.env.VITE_MAINNET_VAULT_APP_ID
-        : import.meta.env.VITE_MAINNET_VOI_APP_ID
-      : environment === 'localnet'
-        ? chain === 'vault'
-          ? import.meta.env.VITE_LOCALNET_VAULT_APP_ID
-          : import.meta.env.VITE_LOCALNET_VOI_APP_ID
-        : chain === 'vault'
-          ? import.meta.env.VITE_TESTNET_VAULT_APP_ID
-          : import.meta.env.VITE_TESTNET_VOI_APP_ID
-  return (key || '').trim()
+  if (environment === 'mainnet') {
+    return chain === 'vault'
+      ? envOrFallback(import.meta.env.VITE_MAINNET_VAULT_APP_ID, MAINNET_VAULT_APP_ID.toString())
+      : envOrFallback(import.meta.env.VITE_MAINNET_VOI_APP_ID, MAINNET_VOI_APP_ID.toString())
+  }
+  if (environment === 'localnet') {
+    return (
+      (chain === 'vault'
+        ? import.meta.env.VITE_LOCALNET_VAULT_APP_ID
+        : import.meta.env.VITE_LOCALNET_VOI_APP_ID) || ''
+    ).trim()
+  }
+  return (
+    (chain === 'vault' ? import.meta.env.VITE_TESTNET_VAULT_APP_ID : import.meta.env.VITE_TESTNET_VOI_APP_ID) || ''
+  ).trim()
+}
+
+export function defaultBusdcAssetId(environment: EnvironmentId): string {
+  if (environment === 'mainnet') {
+    return envOrFallback(import.meta.env.VITE_MAINNET_BUSDC_ASSET_ID, MAINNET_BUSDC_ASSET_ID.toString())
+  }
+  if (environment === 'localnet') return (import.meta.env.VITE_LOCALNET_BUSDC_ASSET_ID || '').trim()
+  return (import.meta.env.VITE_TESTNET_BUSDC_ASSET_ID || '').trim()
 }
 
 export function isOfficialUsdcPinned(environment: EnvironmentId): boolean {
@@ -51,7 +72,7 @@ export function defaultConfig(environment: EnvironmentId = envDefaultEnvironment
     vaultAppId: envAppId(environment, 'vault'),
     voiAppId: envAppId(environment, 'voi'),
     usdcAssetId: defaultUsdcAssetId(environment),
-    busdcAssetId: environment === 'localnet' ? (import.meta.env.VITE_LOCALNET_BUSDC_ASSET_ID || '').trim() : '',
+    busdcAssetId: defaultBusdcAssetId(environment),
     localAlgorand: defaultLocalRpc('algorand'),
     localVoi: defaultLocalRpc('voi'),
   }

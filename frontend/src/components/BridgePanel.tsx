@@ -21,6 +21,7 @@ export function BridgePanel() {
     voiAppId,
     vaultStatus,
     voiStatus,
+    statusLoading,
     refreshStatus,
     ensureChain,
     setSettingsOpen,
@@ -156,6 +157,7 @@ export function BridgePanel() {
   const configureNotice = !vaultAppId || !voiAppId || !activeAddress
   const precheck = (() => {
     if (configureNotice) return 'Configure App IDs / Connect Wallet'
+    if (statusLoading || !vaultStatus || !voiStatus) return 'Waiting for live contract status'
     if (!pairing.ok) return pairing.mismatches[0] ?? 'Paired app configuration mismatch'
     if (!parsedAmount) return amount.trim() ? 'Enter a valid 6-decimal USDC amount' : 'Enter an amount'
     const recipientCheck = validateRecipient(recipient)
@@ -255,7 +257,7 @@ export function BridgePanel() {
       {configureNotice ? (
         <EmptyState text="Configure App IDs / Connect Wallet" onConfigure={() => setSettingsOpen(true)} />
       ) : null}
-      {!pairing.ok && vaultAppId && voiAppId ? (
+      {!pairing.ok && vaultAppId && voiAppId && !statusLoading && vaultStatus && voiStatus ? (
         <div className="mb-4 rounded-xl border border-[var(--danger)] p-3 text-sm text-[var(--danger)]">
           <p className="font-medium">Paired app mismatch. Lock and Burn are disabled.</p>
           <ul className="mt-2 list-disc pl-5">

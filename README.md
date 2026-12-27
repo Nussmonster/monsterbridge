@@ -115,18 +115,26 @@ Off-chain signing helpers live in `bridge_lib/attestation.py` and use the same b
 
 `frontend/` is an AVM-only React UI for lock, burn, mint, and release. It loads the committed ARC-56 specs from `artifacts/AlgorandUsdcVault.arc56.json` and `artifacts/VoiUsdcBridge.arc56.json` for ABI selectors, readonly getters, and named boxes. There is no EVM wallet stack.
 
+The UI defaults to the live Mainnet deployment. Built-in IDs apply even when `.env.local` is absent; `VITE_*` variables and the Settings drawer can still override them.
+
+| Network | App | ID |
+| --- | --- | --- |
+| Algorand Mainnet (`https://mainnet-api.algonode.cloud`) | `AlgorandUsdcVault` | `3824356928` |
+| Algorand Mainnet | USDC ASA | `31566704` |
+| Voi Mainnet (`https://mainnet-api.voi.nodely.dev`) | `VoiUsdcBridge` | `51453010` |
+| Voi Mainnet | Bridged USDC (`bUSDC`) ASA | `51453042` |
+
 ```bash
 cd frontend
 cp .env.example .env.local
-# Set VITE_TESTNET_VAULT_APP_ID and VITE_TESTNET_VOI_APP_ID after deployment.
 npm install
 npm test
 npm run build
 npm run dev
 ```
 
-Open the Vite URL, keep **Testnet** selected (Algorand Testnet `algonode.cloud` + Voi Testnet `voi.nodely.dev`), and connect Pera, Defly, Kibisis, or Lute. If App IDs are not in `.env.local`, open **Settings** and paste the vault and Voi bridge app IDs. The status panel reads live ARC-56 getters only after those IDs are configured; it does not show placeholder TVL or history.
+Open the Vite URL. **Mainnet** is selected by default (Algorand Mainnet `algonode.cloud` + Voi Mainnet `voi.nodely.dev`) and shows an unaudited-contract banner. Connect Pera, Defly, Kibisis, or Lute. The status panel reads live ARC-56 getters from the configured App IDs; it does not show placeholder TVL or history.
 
-**Mainnet** uses Algorand Mainnet + Voi Mainnet and shows an unaudited-contract banner. **LocalNet** uses the custom algod URLs, tokens, and app IDs in Settings or `VITE_LOCALNET_*` variables.
+**Testnet** uses Algorand Testnet + Voi Testnet. Paste testnet App IDs in **Settings** or set `VITE_TESTNET_VAULT_APP_ID` and `VITE_TESTNET_VOI_APP_ID`. **LocalNet** uses the custom algod URLs, tokens, and app IDs in Settings or `VITE_LOCALNET_*` variables.
 
 Users must opt in to USDC on Algorand and bUSDC on Voi before receiving those assets. The destination recipient must also be opted in before Lock or Burn. Each lock or burn is a 3-transaction group: a 0.0602 ALGO/VOI MBR payment covering the transfer box and the sender wallet hourly bucket, the asset deposit, then `lock()` or `burn()`. The UI reads live `per_tx_cap`, `epoch_cap`, `wallet_hourly_cap`, timestamp-based `epoch_length`, `fee_bps`, `min_fee`, `ops_reserve_balance`, `ops_reserve_cap`, and `voi_liquidity_surplus` getters, and calls `is_wallet_flagged` for the connected wallet. The Bridge tab shows Gross, Bridge Fee, and Recipient Receives before Lock or Burn, and rejects amounts that do not exceed the fee. Flagged wallets cannot submit Lock, Burn, Claim, or Refund. Claim submission expects a guardian attestation JSON object with `src_chain`, `dst_chain`, `src_app_id`, `dst_app_id`, `guardian_epoch`, `nonce`, `asset_id`, `recipient`, `amount`, `deadline`, `guardian_indices`, and `signatures`. After a transfer deadline passes unclaimed, the Refund tab can submit `refund(uint64,address,byte[],byte[])` with a guardian refund attestation JSON containing `nonce`, optional `refund_to`, `guardian_indices`, and `signatures`. `refund_to` defaults to the original sender when omitted, zero, or equal to the sender. Refunds remain available while the bridge is paused.

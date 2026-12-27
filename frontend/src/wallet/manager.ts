@@ -3,7 +3,7 @@ import { defly } from '@txnlab/use-wallet-defly'
 import { kibisis } from '@txnlab/use-wallet-kibisis'
 import { lute } from '@galaxypay/use-wallet-lute'
 import { NetworkConfigBuilder, WalletManager, type NetworkConfig } from '@txnlab/use-wallet-react'
-import { allWalletNetworks, type ChainId, type RpcEndpoint } from '../lib/networks'
+import { allWalletNetworks, networkId, type ChainId, type EnvironmentId, type RpcEndpoint } from '../lib/networks'
 
 export function buildNetworkConfig(local?: Partial<Record<ChainId, RpcEndpoint>>): Record<string, NetworkConfig> {
   const builder = new NetworkConfigBuilder()
@@ -22,11 +22,14 @@ export function buildNetworkConfig(local?: Partial<Record<ChainId, RpcEndpoint>>
   return builder.build()
 }
 
-export function createWalletManager(local?: Partial<Record<ChainId, RpcEndpoint>>): WalletManager {
+export function createWalletManager(
+  local?: Partial<Record<ChainId, RpcEndpoint>>,
+  environment: EnvironmentId = 'mainnet',
+): WalletManager {
   return new WalletManager({
     wallets: [pera(), defly(), kibisis(), lute()],
     networks: buildNetworkConfig(local),
-    defaultNetwork: 'algorand-testnet',
+    defaultNetwork: networkId(environment, 'algorand'),
     options: {
       persistNetwork: false,
     },

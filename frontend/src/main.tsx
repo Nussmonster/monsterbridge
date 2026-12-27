@@ -8,7 +8,8 @@ import { createWalletManager } from './wallet/manager'
 import { loadConfig, localRpcMap } from './lib/config'
 import './index.css'
 
-const manager = createWalletManager(localRpcMap(loadConfig()))
+const initialConfig = loadConfig()
+const manager = createWalletManager(localRpcMap(initialConfig), initialConfig.environment)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

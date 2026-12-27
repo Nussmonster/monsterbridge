@@ -15,7 +15,8 @@ export function SettingsDrawer() {
           </button>
         </div>
         <p className="mb-4 text-sm text-[var(--muted)]">
-          Values persist in this browser. Environment variables from `.env.local` seed the defaults.
+          Values persist in this browser. Mainnet App IDs and ASA IDs ship as built-in defaults and can be
+          overridden with environment variables.
         </p>
         <div className="grid gap-3">
           <Field
